@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose a feature or change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: spec
+    attributes:
+      label: Does a spec exist for this?
+      options:
+        - "Yes, it is in docs/specs"
+        - "No, I will write one"
+        - "No, I need help writing one"
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This is not online PvP, monetization or card trading (see non-goals in docs/product/vision.md)
+          required: true

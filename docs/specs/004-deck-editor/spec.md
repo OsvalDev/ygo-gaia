@@ -1,0 +1,65 @@
+# Spec 004: Deck editor
+
+- **Status:** Draft
+- **Owner:** OsvalDev
+- **Created:** 2026-11-23
+- **Last updated:** 2026-11-23
+- **Milestone:** M2
+
+## Summary
+
+A deck editor with Main, Extra and Side zones, drag-and-drop and keyboard interaction, live counts, multiple local decks and offline persistence.
+
+## Motivation
+
+This is the core feature of the product. See the [vision](../../product/vision.md).
+
+## User stories
+
+- **US-1:** As a builder, I want to add cards to my deck from search results.
+- **US-2:** As a builder, I want Extra Deck monsters to go to the Extra zone automatically.
+- **US-3:** As a keyboard or screen-reader user, I want to do everything without dragging.
+- **US-4:** As a builder, I want to keep several decks and not lose them.
+
+## Acceptance criteria
+
+- **AC-1.1:** Given a card in the results, when I drag it, press the add button, or use the keyboard shortcut, then it is added to the right zone.
+- **AC-2.1:** Given a Fusion, Synchro, Xyz or Link monster, when added, then it goes to the Extra Deck; any other card goes to Main (Pendulum monsters go to Main unless they are also Fusion/Synchro/Xyz).
+- **AC-2.2:** Given a card I explicitly move to Side, when moved, then it counts toward Side.
+- **AC-3.1:** Given the editor, when I use only the keyboard, then I can add, remove, move between zones and reorder cards, and the changes are announced to screen readers.
+- **AC-4.1:** Given edits, when I reload the page, then the deck is restored from IndexedDB within 500 ms.
+- **AC-4.2:** Given multiple decks, when I create, rename, duplicate or delete one, then the list updates and deletion requires confirmation (with undo).
+- **AC-5.1:** Given the editor, when cards change, then Main/Extra/Side counts and a per-type breakdown update live.
+
+## Functional requirements
+
+- **FR-001:** Three zones with counts: Main (40–60), Extra (0–15), Side (0–15).
+- **FR-002:** Add, remove, move between zones; undo and redo (at least 50 steps).
+- **FR-003:** Automatic routing based on card type flags, overridable for Side.
+- **FR-004:** Sorting of each zone (by type, name, level) and manual reorder is optional.
+- **FR-005:** Decks persisted in IndexedDB with `id`, `name`, `format`, `createdAt`, `updatedAt` and passcode lists. Unknown passcodes (removed or unavailable) are kept and flagged.
+- **FR-006:** Deck list with create, rename, duplicate, delete.
+- **FR-007:** Editing is allowed while validation errors exist; errors are shown inline (see [spec 005](../005-deck-validation-and-banlists/spec.md)).
+- **FR-008:** Responsive layout (editor beside search on desktop, tabs on mobile).
+
+## Non-functional requirements
+
+- **NFR-001:** Adding or removing a card updates the UI in < 100 ms (INP < 200 ms).
+- **NFR-002:** WCAG 2.2 AA, including drag alternatives (WCAG 2.5.7).
+- **NFR-003:** All deck state mutations are pure functions in `deck-core` with unit tests.
+
+## Out of scope
+
+- Cloud sync, sharing links (spec 006), deck statistics beyond counts (spec 007).
+
+## Dependencies
+
+- [Spec 003](../003-card-search-and-filters/spec.md), [ADR 0008](../../adr/0008-state-and-persistence.md), [ADR 0009](../../adr/0009-ui-styling-and-a11y.md).
+
+## UX notes
+
+- Card stacks show a copy count badge. Pointer drag activates only after a small distance so clicks still work.
+
+## Open questions
+
+- Should identical cards appear stacked or individually? (Default: individually in the grid with a count badge option.)
