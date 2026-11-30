@@ -25,7 +25,7 @@ The [constitution](../../constitution.md) requires strict typing, tests, accessi
 - **AC-1.1:** Given a fresh clone with Node 24 and pnpm, when I run `pnpm install && pnpm check`, then lint, typecheck and tests pass.
 - **AC-2.1:** Given a PR with a lint error, a type error or a failing test, when CI runs, then the PR is blocked.
 - **AC-2.2:** Given a commit message that is not a Conventional Commit, when committing locally, then the hook rejects it.
-- **AC-3.1:** Given a merge to `main`, when the deploy workflow finishes, then the app is reachable on Cloudflare Pages.
+- **AC-3.1:** Given a merge to `master`, when the deploy workflow finishes, then the app is reachable on Cloudflare Pages.
 - **AC-3.2:** Given a PR, when CI finishes, then a preview URL is available.
 
 ## Functional requirements

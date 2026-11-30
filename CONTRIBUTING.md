@@ -27,7 +27,7 @@ Significant technical decisions need an [ADR](docs/adr/0000-template.md).
 
 - Branches: `feat/NNN-slug`, `fix/short-desc`, `docs/short-desc`, `chore/short-desc`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat(deck-core): add ydke codec`. Allowed scopes: `web`, `deck-core`, `card-data`, `engine`, `docs`, `ci`, `repo`.
-- Squash-merge into `main`; the PR title follows Conventional Commits.
+- Squash-merge into `master`; the PR title follows Conventional Commits.
 
 ## Definition of Done
 

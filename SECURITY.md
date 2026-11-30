@@ -12,4 +12,4 @@ The app is a static client-side SPA. Relevant areas: parsing of imported `.ydk` 
 
 ## Supported versions
 
-Only the latest release on `main` is supported.
+Only the latest release on `master` is supported.

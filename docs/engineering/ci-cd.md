@@ -6,8 +6,8 @@
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `ci.yml` | Pull requests, pushes to `main` | Install (pnpm, cached), lint, typecheck, unit and component tests with coverage, build with bundle-size check, Playwright e2e and axe |
-| `deploy.yml` | Push to `main` after CI passes | Build `apps/web`, deploy to Cloudflare Pages (preview deployments on PRs) |
+| `ci.yml` | Pull requests, pushes to `master` | Install (pnpm, cached), lint, typecheck, unit and component tests with coverage, build with bundle-size check, Playwright e2e and axe |
+| `deploy.yml` | Push to `master` after CI passes | Build `apps/web`, deploy to Cloudflare Pages (preview deployments on PRs) |
 | `sync-cards.yml` | Daily cron and manual dispatch | Run `packages/card-data` pipeline, validate output, upload data and new images to R2, publish new `manifest.json` last |
 
 ## Secrets (names only)
@@ -20,7 +20,7 @@
 
 Secrets are scoped to the minimum permissions and are never exposed to PRs from forks.
 
-## Branch protection on `main`
+## Branch protection on `master`
 
 - Pull request required; at least the CI checks must pass.
 - Linear history; squash merge with a Conventional Commit title.

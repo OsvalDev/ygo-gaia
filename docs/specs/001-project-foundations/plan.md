@@ -47,8 +47,8 @@ Establish a strict, self-enforcing pnpm monorepo on Node 24 LTS (with `packageMa
 - **Git hooks:** `lefthook.yml` runs `eslint` + `prettier --check` on staged files (`pre-commit`) and `commitlint` (`commit-msg`) enforcing Conventional Commits with allowed scopes (`web`, `deck-core`, `card-data`, `engine`, `docs`, `ci`, `repo`).
 
 ### CI/CD & Renovate
-- `.github/workflows/ci.yml`: Runs on PRs and pushes to `main` with pnpm store caching and Playwright browser caching. Jobs: `lint-and-typecheck`, `test` (unit + component + coverage), `build-and-budget` (Vite build + 200 KB gzip check), `e2e-and-a11y` (Playwright + axe).
-- `.github/workflows/deploy.yml`: Deploys `apps/web/dist` to Cloudflare Pages via `cloudflare/wrangler-action` on pushes to `main` (production) and PRs (preview deployments, only for same-repo PRs so secrets are never exposed to forks).
+- `.github/workflows/ci.yml`: Runs on PRs and pushes to `master` with pnpm store caching and Playwright browser caching. Jobs: `lint-and-typecheck`, `test` (unit + component + coverage), `build-and-budget` (Vite build + 200 KB gzip check), `e2e-and-a11y` (Playwright + axe).
+- `.github/workflows/deploy.yml`: Deploys `apps/web/dist` to Cloudflare Pages via `cloudflare/wrangler-action` on pushes to `master` (production) and PRs (preview deployments, only for same-repo PRs so secrets are never exposed to forks).
 - `renovate.json`: Grouped weekly updates for pnpm monorepo, automerge disabled until reviewed.
 
 ## Affected modules
@@ -89,7 +89,7 @@ No domain models yet. `packages/deck-core` exports a typed `Result<T, E>` helper
 | `AC-1.1` | Local and CI execution of `pnpm install --frozen-lockfile && pnpm check` |
 | `AC-2.1` | CI workflow runs lint, typecheck, test, build/budget and e2e as required status checks |
 | `AC-2.2` | Commitlint unit check / manual hook test rejecting an invalid message (e.g. `"bad message"`) |
-| `AC-3.1` | `deploy.yml` production deploy on merge to `main` + curl/smoke verification of live URL and CSP headers |
+| `AC-3.1` | `deploy.yml` production deploy on merge to `master` + curl/smoke verification of live URL and CSP headers |
 | `AC-3.2` | `deploy.yml` PR preview deploy posting preview URL on PR |
 | `FR-003` | ESLint boundary check test (verifying `deck-core` importing `react` fails lint) |
 | `FR-004` | Vitest coverage threshold gate on `deck-core` (≥ 90%) + Playwright axe test (`0` serious/critical violations) |
@@ -112,8 +112,8 @@ No domain models yet. `packages/deck-core` exports a typed `Result<T, E>` helper
 
 1. Implement tasks `T-001` through `T-011` on branch `feat/001-project-foundations`.
 2. Verify `pnpm check`, `pnpm build`, `pnpm e2e`, and Lighthouse locally.
-3. Push repository to GitHub, configure Cloudflare Pages project and repository secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`), and enable branch protection on `main`.
-4. Merge PR into `main`, confirm production deploy and live CSP headers, and mark Spec 001 and Plan 001 as `Implemented`.
+3. Push repository to GitHub, configure Cloudflare Pages project and repository secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`), and enable branch protection on `master`.
+4. Merge PR into `master`, confirm production deploy and live CSP headers, and mark Spec 001 and Plan 001 as `Implemented`.
 
 ## ADRs
 
