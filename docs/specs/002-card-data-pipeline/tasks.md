@@ -12,7 +12,7 @@
 | T-005 | Implement upstream fetcher (BabelCDB + LFLists with commit SHA pinning + YGOPRODeck API v7 metadata merger preserving OCG/prerelease cards) + mocked unit tests                   | FR-003, FR-008, AC-1.1                 | M        | [x]    |
 | T-006 | Implement rate-limited (< 20 req/s) WebP image processor (`sharp`: `large`, `cropped`, locally resized `small`) with `images-index.json` skipping and `--max-images` + unit tests | FR-007, AC-5.1, AC-6.1, NFR-002        | M        | [x]    |
 | T-007 | Implement `zod` validation gate (schema, unique IDs, sanity thresholds, compressed `cards.json` ≤ 2.5 MB budget) and deterministic `sha256` manifest builder + unit tests         | FR-005, FR-009, AC-2.1, NFR-001        | S        | [x]    |
-| T-008 | Implement atomic R2 publisher (`@aws-sdk/client-s3`, idempotent `sha256` check, cache headers, `manifest.json` last) + CLI (`--dry-run`, `--max-images`, `--fixtures`) + tests    | FR-006, FR-010, AC-1.2, AC-2.1, AC-3.1 | M        | [ ]    |
+| T-008 | Implement atomic R2 publisher (`@aws-sdk/client-s3`, idempotent `sha256` check, cache headers, `manifest.json` last) + CLI (`--dry-run`, `--max-images`, `--fixtures`) + tests    | FR-006, FR-010, AC-1.2, AC-2.1, AC-3.1 | M        | [x]    |
 | T-009 | Add `.github/workflows/sync-cards.yml` (daily cron + `workflow_dispatch`, secrets scoped strictly to publish step) and verify `pnpm check` + `--fixtures --dry-run`               | AC-1.1, NFR-003                        | S        | [ ]    |
 
 Estimates: S (<½ day), M (≤1 day), L (≤2 days). Split anything larger.

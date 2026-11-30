@@ -1,0 +1,102 @@
+import type { CardManifest, ImagesIndex } from '@ygo-gaia/deck-core';
+import { describe, expect, it } from 'vitest';
+
+import type { ProcessedCardImages } from '../images/processor.js';
+
+import {
+  CACHE_IMMUTABLE,
+  CACHE_MANIFEST,
+  CACHE_NO_CACHE,
+  publishToR2,
+  type PutObjectParams,
+  type R2Storage,
+} from './r2.js';
+
+const SAMPLE_MANIFEST: CardManifest = {
+  version: '2026-11-30-deadbeef',
+  generatedAt: '2026-11-30T04:00:00.000Z',
+  cardCount: 50,
+  sha256: 'deadbeef12345678',
+  cardsUrl: 'data/cards.2026-11-30-deadbeef.json',
+  imagesBaseUrl: 'images',
+  upstream: {
+    babelCdbSha: 'babel123',
+    lfListsSha: 'lflist456',
+  },
+};
+
+function createMockStorage(existingManifest: CardManifest | null): {
+  storage: R2Storage;
+  puts: PutObjectParams[];
+} {
+  const puts: PutObjectParams[] = [];
+  const storage: R2Storage = {
+    getJson<T>(key: string): Promise<T | null> {
+      if (key === 'manifest.json') {
+        return Promise.resolve(existingManifest as T | null);
+      }
+      return Promise.resolve(null);
+    },
+    putObject(params: PutObjectParams): Promise<void> {
+      puts.push(params);
+      return Promise.resolve();
+    },
+  };
+  return { storage, puts };
+}
+
+describe('Atomic R2 publisher', () => {
+  it('skips uploads when sha256 matches live manifest and there are no new images', async () => {
+    const { storage, puts } = createMockStorage(SAMPLE_MANIFEST);
+
+    const result = await publishToR2(storage, {
+      manifest: SAMPLE_MANIFEST,
+      serializedPayload: '{}',
+      imagesIndex: { updatedAt: '2026-11-30T04:00:00.000Z', passcodes: [] },
+      newImages: new Map(),
+    });
+
+    expect(result.skipped).toBe(true);
+    expect(puts).toHaveLength(0);
+  });
+
+  it('uploads images, images-index.json, cards.json, and manifest.json strictly last with expected Cache-Control', async () => {
+    const { storage, puts } = createMockStorage(null);
+    const newImages = new Map<number, ProcessedCardImages>([
+      [
+        89631139,
+        {
+          small: Buffer.from('small'),
+          large: Buffer.from('large'),
+          cropped: Buffer.from('cropped'),
+        },
+      ],
+    ]);
+    const imagesIndex: ImagesIndex = {
+      updatedAt: '2026-11-30T04:00:00.000Z',
+      passcodes: [89631139],
+    };
+
+    const result = await publishToR2(storage, {
+      manifest: SAMPLE_MANIFEST,
+      serializedPayload: '{"cards":[]}',
+      imagesIndex,
+      newImages,
+    });
+
+    expect(result.skipped).toBe(false);
+    expect(result.uploadedImages).toBe(1);
+    expect(puts.map((p) => p.key)).toEqual([
+      'images/small/89631139.webp',
+      'images/large/89631139.webp',
+      'images/cropped/89631139.webp',
+      'images-index.json',
+      'data/cards.2026-11-30-deadbeef.json',
+      'manifest.json',
+    ]);
+    expect(puts[0]?.cacheControl).toBe(CACHE_IMMUTABLE);
+    expect(puts[3]?.cacheControl).toBe(CACHE_NO_CACHE);
+    expect(puts[4]?.cacheControl).toBe(CACHE_IMMUTABLE);
+    expect(puts[5]?.cacheControl).toBe(CACHE_MANIFEST);
+  });
+});

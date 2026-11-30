@@ -1,0 +1,1456 @@
+{
+  "version": "2026-11-30-be52e765",
+  "generatedAt": "2026-11-30T00:00:00.000Z",
+  "cards": [
+    {
+      "id": 168917,
+      "alias": null,
+      "name": "Chaos Field",
+      "desc": "When this card is activated: You can add 1 \"Black Luster Soldier\" Ritual Monster from your Deck to your hand.",
+      "typeFlags": ["Spell", "Field"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 1861629,
+      "alias": null,
+      "name": "Decode Talker",
+      "desc": "2+ Effect Monsters",
+      "typeFlags": ["Monster", "Effect", "Link"],
+      "frameType": "link",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Cyberse",
+      "level": null,
+      "rank": null,
+      "linkRating": 3,
+      "linkMarkers": ["N", "S"],
+      "pendulumScale": null,
+      "atk": 2300,
+      "def": null,
+      "archetypes": ["Code Talker"],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 5318639,
+      "alias": null,
+      "name": "Mystical Space Typhoon",
+      "desc": "Target 1 Spell/Trap on the field; destroy that target.",
+      "typeFlags": ["Spell", "Quick-Play"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 5405694,
+      "alias": null,
+      "name": "Black Luster Soldier",
+      "desc": "You can Ritual Summon this card with \"Black Luster Ritual\".",
+      "typeFlags": ["Monster", "Ritual"],
+      "frameType": "ritual",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Warrior",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 3000,
+      "def": 2500,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 5851097,
+      "alias": null,
+      "name": "Vanity's Emptiness",
+      "desc": "Neither player can Special Summon monsters.",
+      "typeFlags": ["Trap", "Continuous"],
+      "frameType": "trap",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "forbidden",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 10000000,
+      "alias": null,
+      "name": "Obelisk the Tormentor",
+      "desc": "Requires 3 Tributes to Normal Summon (cannot be Normal Set).",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DIVINE",
+      "race": "Divine-Beast",
+      "level": 10,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 4000,
+      "def": 4000,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 10000010,
+      "alias": null,
+      "name": "The Winged Dragon of Ra",
+      "desc": "Cannot be Special Summoned. Requires 3 Tributes to Normal Summon.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DIVINE",
+      "race": "Divine-Beast",
+      "level": 10,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": "unknown",
+      "def": "unknown",
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 10000020,
+      "alias": null,
+      "name": "Slifer the Sky Dragon",
+      "desc": "Gains 1000 ATK/DEF for each card in your hand.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DIVINE",
+      "race": "Divine-Beast",
+      "level": 10,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": "unknown",
+      "def": "unknown",
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 10045474,
+      "alias": null,
+      "name": "Infinite Impermanence",
+      "desc": "Target 1 face-up monster your opponent controls; negate its effects.",
+      "typeFlags": ["Trap"],
+      "frameType": "trap",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 12580477,
+      "alias": null,
+      "name": "Raigeki",
+      "desc": "Destroy all monsters your opponent controls.",
+      "typeFlags": ["Spell"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "semi-limited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 14087893,
+      "alias": null,
+      "name": "Book of Moon",
+      "desc": "Target 1 face-up monster on the field; change that target to face-down Defense Position.",
+      "typeFlags": ["Spell", "Quick-Play"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 14558127,
+      "alias": null,
+      "name": "Ash Blossom & Joyous Spring",
+      "desc": "When a card or effect is activated that includes any of these effects (Quick Effect): You can discard this card; negate that effect.",
+      "typeFlags": ["Monster", "Effect", "Tuner"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "FIRE",
+      "race": "Zombie",
+      "level": 3,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 0,
+      "def": 1800,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "semi-limited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 16178681,
+      "alias": null,
+      "name": "Odd-Eyes Pendulum Dragon",
+      "desc": "Pendulum Effect: You can reduce the battle damage you take from an attack involving a Pendulum Monster you control to 0.",
+      "typeFlags": ["Monster", "Effect", "Pendulum"],
+      "frameType": "pendulum-effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": 7,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": 4,
+      "atk": 2500,
+      "def": 2000,
+      "archetypes": ["Odd-Eyes"],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 18144506,
+      "alias": null,
+      "name": "Harpie's Feather Duster",
+      "desc": "Destroy all Spells and Traps your opponent controls.",
+      "typeFlags": ["Spell"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 21082832,
+      "alias": null,
+      "name": "Chaos Form",
+      "desc": "This card can be used to Ritual Summon any \"Chaos\" or \"Black Luster Soldier\" Ritual Monster.",
+      "typeFlags": ["Spell", "Ritual"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 23434538,
+      "alias": null,
+      "name": "Maxx \"C\"",
+      "desc": "During either player's turn: You can send this card from your hand to the GY; this turn, each time your opponent Special Summons a monster(s), immediately draw 1 card.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "EARTH",
+      "race": "Insect",
+      "level": 2,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 500,
+      "def": 200,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "forbidden",
+        "ocg": "semi-limited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 23995346,
+      "alias": null,
+      "name": "Blue-Eyes Ultimate Dragon",
+      "desc": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"",
+      "typeFlags": ["Monster", "Fusion"],
+      "frameType": "fusion",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Dragon",
+      "level": 12,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 4500,
+      "def": 3800,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 24224830,
+      "alias": null,
+      "name": "Called by the Grave",
+      "desc": "Target 1 monster in your opponent's GY; banish it.",
+      "typeFlags": ["Spell", "Quick-Play"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 27204311,
+      "alias": null,
+      "name": "Nibiru, the Primal Being",
+      "desc": "During the Main Phase, if your opponent Normal or Special Summoned 5 or more monsters this turn (Quick Effect): You can Tribute as many face-up monsters on the field as possible.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Rock",
+      "level": 11,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 3000,
+      "def": 600,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 27813661,
+      "alias": null,
+      "name": "Odd-Eyes Vortex Dragon",
+      "desc": "1 \"Odd-Eyes\" monster + 1 Pendulum Monster",
+      "typeFlags": ["Monster", "Fusion", "Pendulum"],
+      "frameType": "pendulum-fusion",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": 1,
+      "atk": 3000,
+      "def": 2500,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 29301450,
+      "alias": null,
+      "name": "S:P Little Knight",
+      "desc": "2 Effect Monsters",
+      "typeFlags": ["Monster", "Effect", "Link"],
+      "frameType": "link",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Fiend",
+      "level": null,
+      "rank": null,
+      "linkRating": 2,
+      "linkMarkers": ["S", "W"],
+      "pendulumScale": null,
+      "atk": 1600,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 38517737,
+      "alias": null,
+      "name": "Blue-Eyes Alternative White Dragon",
+      "desc": "Cannot be Normal Summoned/Set. Must first be Special Summoned by revealing 1 \"Blue-Eyes White Dragon\" in your hand.",
+      "typeFlags": ["Monster", "Effect", "Fusion"],
+      "frameType": "fusion",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Dragon",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 3000,
+      "def": 2500,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 40619825,
+      "alias": null,
+      "name": "Axe of Despair",
+      "desc": "The equipped monster gains 1000 ATK.",
+      "typeFlags": ["Spell", "Equip"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 41420027,
+      "alias": null,
+      "name": "Solemn Judgment",
+      "desc": "When a monster(s) would be Summoned, OR a Spell/Trap Card is activated: Pay half your LP; negate the Summon or activation.",
+      "typeFlags": ["Trap", "Counter"],
+      "frameType": "trap",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 44095762,
+      "alias": null,
+      "name": "Mirror Force",
+      "desc": "When an opponent's monster declares an attack: Destroy all your opponent's Attack Position monsters.",
+      "typeFlags": ["Trap"],
+      "frameType": "trap",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 44508094,
+      "alias": null,
+      "name": "Stardust Dragon",
+      "desc": "1 Tuner + 1+ non-Tuner monsters",
+      "typeFlags": ["Monster", "Effect", "Synchro"],
+      "frameType": "synchro",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "WIND",
+      "race": "Dragon",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2500,
+      "def": 2000,
+      "archetypes": ["Stardust"],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 46986414,
+      "alias": null,
+      "name": "Dark Magician",
+      "desc": "The ultimate wizard in terms of attack and defense.",
+      "typeFlags": ["Monster", "Normal"],
+      "frameType": "normal",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Spellcaster",
+      "level": 7,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2500,
+      "def": 2100,
+      "archetypes": ["Dark Magician"],
+      "banlist": {
+        "tcg": "semi-limited",
+        "ocg": "limited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 46986415,
+      "alias": 46986414,
+      "name": "Dark Magician",
+      "desc": "The ultimate wizard in terms of attack and defense. (Alternate artwork)",
+      "typeFlags": ["Monster", "Normal"],
+      "frameType": "normal",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Spellcaster",
+      "level": 7,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2500,
+      "def": 2100,
+      "archetypes": ["Dark Magician"],
+      "banlist": {
+        "tcg": "semi-limited",
+        "ocg": "limited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 49469105,
+      "alias": null,
+      "name": "Odd-Eyes Pendulumgraph Dragon",
+      "desc": "You can Ritual Summon this card with \"Odd-Eyes Advent\".",
+      "typeFlags": ["Monster", "Effect", "Ritual", "Pendulum"],
+      "frameType": "pendulum-ritual",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": 7,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": 4,
+      "atk": 2500,
+      "def": 2000,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 50588353,
+      "alias": null,
+      "name": "Crystron Halqifibrax",
+      "desc": "2 monsters, including a Tuner",
+      "typeFlags": ["Monster", "Effect", "Link"],
+      "frameType": "link",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "WATER",
+      "race": "Machine",
+      "level": null,
+      "rank": null,
+      "linkRating": 2,
+      "linkMarkers": ["SE", "SW"],
+      "pendulumScale": null,
+      "atk": 1500,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "forbidden",
+        "ocg": "forbidden"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 53129443,
+      "alias": null,
+      "name": "Dark Hole",
+      "desc": "Destroy all monsters on the field.",
+      "typeFlags": ["Spell"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 54366836,
+      "alias": null,
+      "name": "Future Fusion",
+      "desc": "During your 1st Standby Phase after this card's activation: Show 1 Fusion Monster in your Extra Deck.",
+      "typeFlags": ["Spell", "Continuous"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 55144522,
+      "alias": null,
+      "name": "Pot of Greed",
+      "desc": "Draw 2 cards.",
+      "typeFlags": ["Spell"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "forbidden",
+        "ocg": "forbidden"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 63519819,
+      "alias": null,
+      "name": "Foucault's Cannon",
+      "desc": "Pendulum Effect: During the End Phase of the turn this card was activated, you can target 1 face-up Spell/Trap on the field; destroy it.",
+      "typeFlags": ["Monster", "Normal", "Pendulum"],
+      "frameType": "pendulum-normal",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "FIRE",
+      "race": "Spellcaster",
+      "level": 4,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": 7,
+      "atk": 1800,
+      "def": 900,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 65305468,
+      "alias": null,
+      "name": "Number F0: Utopic Future",
+      "desc": "2 Xyz Monsters with the same Rank, except \"Number\" monsters",
+      "typeFlags": ["Monster", "Effect", "Xyz"],
+      "frameType": "xyz",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Warrior",
+      "level": null,
+      "rank": 1,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 0,
+      "def": 0,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 70902743,
+      "alias": null,
+      "name": "Red Dragon Archfiend",
+      "desc": "1 Tuner + 1+ non-Tuner monsters",
+      "typeFlags": ["Monster", "Effect", "Synchro"],
+      "frameType": "synchro",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 3000,
+      "def": 2000,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 73915052,
+      "alias": null,
+      "name": "Sheep Token",
+      "desc": "Special Summoned with the effect of \"Scapegoat\".",
+      "typeFlags": ["Monster", "Normal", "Token"],
+      "frameType": "token",
+      "isToken": true,
+      "formatLegality": "tcg-ocg",
+      "attribute": "EARTH",
+      "race": "Beast",
+      "level": 1,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 0,
+      "def": 0,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 74677422,
+      "alias": null,
+      "name": "Red-Eyes Black Dragon",
+      "desc": "A ferocious dragon with a deadly attack.",
+      "typeFlags": ["Monster", "Normal"],
+      "frameType": "normal",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": 7,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2400,
+      "def": 2000,
+      "archetypes": ["Red-Eyes"],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 76812113,
+      "alias": null,
+      "name": "Harpie Lady",
+      "desc": "This human-shaped animal with wings is beautiful to watch but deadly in battle.",
+      "typeFlags": ["Monster", "Normal"],
+      "frameType": "normal",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "WIND",
+      "race": "Winged Beast",
+      "level": 4,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 1300,
+      "def": 1400,
+      "archetypes": ["Harpie"],
+      "banlist": {
+        "tcg": "limited",
+        "ocg": "semi-limited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 83764718,
+      "alias": null,
+      "name": "Monster Reborn",
+      "desc": "Target 1 monster in either GY; Special Summon it.",
+      "typeFlags": ["Spell"],
+      "frameType": "spell",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": null,
+      "race": null,
+      "level": null,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": null,
+      "def": null,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 84013237,
+      "alias": null,
+      "name": "Number 39: Utopia",
+      "desc": "2 Level 4 monsters",
+      "typeFlags": ["Monster", "Effect", "Xyz"],
+      "frameType": "xyz",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Warrior",
+      "level": null,
+      "rank": 4,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2500,
+      "def": 2000,
+      "archetypes": ["Utopia"],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 86238081,
+      "alias": null,
+      "name": "Odd-Eyes Rebellion Dragon",
+      "desc": "2 Level 7 Dragon monsters",
+      "typeFlags": ["Monster", "Effect", "Xyz", "Pendulum"],
+      "frameType": "pendulum-xyz",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": null,
+      "rank": 7,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": 1,
+      "atk": 3000,
+      "def": 2500,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 89631139,
+      "alias": null,
+      "name": "Blue-Eyes White Dragon",
+      "desc": "This legendary dragon is a powerful engine of destruction.",
+      "typeFlags": ["Monster", "Normal"],
+      "frameType": "normal",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Dragon",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 3000,
+      "def": 2500,
+      "archetypes": ["Blue-Eyes"],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 89631140,
+      "alias": null,
+      "name": "Blue-Eyes Chaos MAX Dragon",
+      "desc": "You can Ritual Summon this card with \"Chaos Form\". Must be Ritual Summoned.",
+      "typeFlags": ["Monster", "Effect", "Ritual"],
+      "frameType": "ritual",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Dragon",
+      "level": 8,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 4000,
+      "def": 0,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 91932350,
+      "alias": 76812113,
+      "name": "Harpie Lady 1",
+      "desc": "(This card's name is always treated as \"Harpie Lady\".) All WIND monsters gain 300 ATK.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "WIND",
+      "race": "Winged Beast",
+      "level": 4,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 1300,
+      "def": 1400,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 92015800,
+      "alias": null,
+      "name": "Nirvana High Paladin",
+      "desc": "1 Tuner + 1+ non-Tuner Synchro Monsters",
+      "typeFlags": ["Monster", "Effect", "Synchro", "Pendulum"],
+      "frameType": "pendulum-synchro",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "DARK",
+      "race": "Dragon",
+      "level": 7,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": 4,
+      "atk": 2500,
+      "def": 2000,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 97268402,
+      "alias": null,
+      "name": "Effect Veiler",
+      "desc": "During your opponent's Main Phase (Quick Effect): You can send this card from your hand to the GY, then target 1 Effect Monster your opponent controls; negate its effects.",
+      "typeFlags": ["Monster", "Effect", "Tuner"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg-ocg",
+      "attribute": "LIGHT",
+      "race": "Spellcaster",
+      "level": 1,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 0,
+      "def": 0,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 99000001,
+      "alias": null,
+      "name": "OCG Exclusive Fixture Dragon",
+      "desc": "OCG-only card absent from YGOPRODeck fixture.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "ocg",
+      "attribute": "LIGHT",
+      "race": "Dragon",
+      "level": 4,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2000,
+      "def": 1500,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 99000002,
+      "alias": null,
+      "name": "TCG Exclusive Fixture Knight",
+      "desc": "TCG-only fixture card.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "tcg",
+      "attribute": "FIRE",
+      "race": "Warrior",
+      "level": 4,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 1900,
+      "def": 1200,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    },
+    {
+      "id": 99000003,
+      "alias": null,
+      "name": "Prerelease Fixture Sage",
+      "desc": "Prerelease fixture card absent from YGOPRODeck fixture.",
+      "typeFlags": ["Monster", "Effect"],
+      "frameType": "effect",
+      "isToken": false,
+      "formatLegality": "prerelease",
+      "attribute": "DARK",
+      "race": "Spellcaster",
+      "level": 6,
+      "rank": null,
+      "linkRating": null,
+      "linkMarkers": [],
+      "pendulumScale": null,
+      "atk": 2200,
+      "def": 1800,
+      "archetypes": [],
+      "banlist": {
+        "tcg": "unlimited",
+        "ocg": "unlimited"
+      },
+      "image": {
+        "small": null,
+        "large": null,
+        "cropped": null
+      }
+    }
+  ]
+}
