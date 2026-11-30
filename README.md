@@ -49,7 +49,15 @@ Start at the [docs index](docs/README.md) and read [CONTRIBUTING](CONTRIBUTING.m
 
 ## Getting started
 
-Coming in M0 (see [spec 001](docs/specs/001-project-foundations/spec.md)).
+Requirements: **Node 24 LTS** and **pnpm** (`corepack enable`).
+
+```bash
+pnpm install
+pnpm check   # lint, typecheck, and unit/component tests with coverage
+pnpm dev     # start apps/web locally
+pnpm build   # build workspaces and verify <= 200 KB gzip initial JS budget
+pnpm e2e     # run Playwright + axe accessibility tests against preview
+```
 
 ## Legal
 

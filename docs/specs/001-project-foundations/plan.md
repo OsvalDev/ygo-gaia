@@ -1,7 +1,7 @@
 # Plan 001: Project foundations
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-11-30
 - **Last updated:** 2026-11-30

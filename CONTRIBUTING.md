@@ -40,7 +40,19 @@ Significant technical decisions need an [ADR](docs/adr/0000-template.md).
 
 ## Local setup
 
-Coming in M0 (see [spec 001](docs/specs/001-project-foundations/spec.md)). Requirements will be Node 24 LTS and pnpm.
+Requirements: **Node 24 LTS** and **pnpm** (via `corepack enable`).
+
+```bash
+corepack enable
+pnpm install
+pnpm check
+```
+
+Useful workspace commands:
+
+- `pnpm dev`: start the web app dev server.
+- `pnpm build`: build all packages and run the initial JS bundle-size check.
+- `pnpm e2e`: run Playwright + `@axe-core/playwright` tests (install browser once with `pnpm --filter @ygo-gaia/web exec playwright install chromium`).
 
 ## Conduct
 

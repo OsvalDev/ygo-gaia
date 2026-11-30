@@ -15,7 +15,7 @@
 | T-008 | Configure Playwright + `@axe-core/playwright` smoke & accessibility test against `vite preview`; wire `pnpm e2e`                                                                                                | FR-004, NFR-002                                 | M        | [x]    |
 | T-009 | Configure `lefthook.yml` and `commitlint.config.js` (Conventional Commits + allowed scopes); verify invalid commits are rejected                                                                                | FR-005, AC-2.2                                  | S        | [x]    |
 | T-010 | Add `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, and `renovate.json`                                                                                                                             | FR-006, FR-009, AC-2.1, AC-3.1, AC-3.2, NFR-001 | M        | [x]    |
-| T-011 | Update `README.md` and `CONTRIBUTING.md` with real setup/commands (replacing "coming in M0"), run full `pnpm check`, `pnpm build`, `pnpm e2e`, and Lighthouse check                                             | AC-1.1, NFR-002                                 | S        | [ ]    |
+| T-011 | Update `README.md` and `CONTRIBUTING.md` with real setup/commands (replacing "coming in M0"), run full `pnpm check`, `pnpm build`, `pnpm e2e`, and Lighthouse check                                             | AC-1.1, NFR-002                                 | S        | [x]    |
 
 Estimates: S (<½ day), M (≤1 day), L (≤2 days). Split anything larger.
 Status: `[ ]` todo, `[~]` in progress, `[x]` done.
