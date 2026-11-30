@@ -1,1 +1,11 @@
-export const DECK_CORE_PACKAGE_NAME = '@ygo-gaia/deck-core';
+export {
+  err,
+  isErr,
+  isOk,
+  mapResult,
+  ok,
+  unwrapOr,
+  type Err,
+  type Ok,
+  type Result,
+} from './result.js';
