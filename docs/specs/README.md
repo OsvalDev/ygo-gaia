@@ -2,9 +2,9 @@
 
 | ID | Spec | Status | Milestone |
 |---|---|---|---|
-| 001 | [Project foundations](001-project-foundations/spec.md) | Draft | M0 |
-| 002 | [Card data pipeline](002-card-data-pipeline/spec.md) | Draft | M1 |
-| 003 | [Card search and filters](003-card-search-and-filters/spec.md) | Draft | M1 |
+| 001 | [Project foundations](001-project-foundations/spec.md) | Accepted | M0 |
+| 002 | [Card data pipeline](002-card-data-pipeline/spec.md) | Accepted | M1 |
+| 003 | [Card search and filters](003-card-search-and-filters/spec.md) | Accepted | M1 |
 | 004 | [Deck editor](004-deck-editor/spec.md) | Draft | M2 |
 | 005 | [Deck validation and banlists](005-deck-validation-and-banlists/spec.md) | Draft | M2 |
 | 006 | [Deck import/export](006-deck-import-export/spec.md) | Draft | M2 |

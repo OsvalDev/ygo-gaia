@@ -1,9 +1,9 @@
 # Spec 001: Project foundations
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-23
+- **Last updated:** 2026-11-30
 - **Milestone:** M0
 
 ## Summary
@@ -36,9 +36,10 @@ The [constitution](../../constitution.md) requires strict typing, tests, accessi
 - **FR-004:** Vitest configured with coverage thresholds (`deck-core` ≥ 90%); Playwright with an axe smoke test.
 - **FR-005:** lefthook runs lint-staged and commitlint (Conventional Commits).
 - **FR-006:** GitHub Actions `ci.yml` and `deploy.yml` per [ci-cd](../../engineering/ci-cd.md).
-- **FR-007:** Bundle-size check failing above 200 KB gzip initial JS.
-- **FR-008:** Strict CSP configured through Cloudflare Pages `_headers`.
-- **FR-009:** Renovate or Dependabot configuration.
+- **FR-007:** Bundle-size check failing above 200 KB gzip initial JS, with route/feature code-splitting configured from the start.
+- **FR-008:** Strict CSP configured through Cloudflare Pages `_headers`, with `connect-src` and `img-src` allowing the configurable R2 asset origin (starting with `*.pages.dev` and `*.r2.dev`).
+- **FR-009:** Renovate configuration for grouped weekly pnpm monorepo dependency updates.
+- **FR-010:** Top-level React `ErrorBoundary` with a clean recovery UI.
 
 ## Non-functional requirements
 
@@ -48,6 +49,7 @@ The [constitution](../../constitution.md) requires strict typing, tests, accessi
 ## Out of scope
 
 - Any card data or deck feature.
+- Custom domain purchase/DNS setup (start on free `*.pages.dev` + `*.r2.dev`).
 
 ## Dependencies
 
@@ -59,5 +61,4 @@ The [constitution](../../constitution.md) requires strict typing, tests, accessi
 
 ## Open questions
 
-- Renovate or Dependabot?
-- Custom domain or the default `pages.dev` domain?
+- None (all M0 decisions resolved).

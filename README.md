@@ -1,6 +1,4 @@
-# DeckForge
-
-> **Working title.** The name is a placeholder and is easy to change (see [vision](docs/product/vision.md)).
+# YGOForge
 
 A web-first Yu-Gi-Oh! **deck builder** with an integrated **solo / AI simulator**. It runs entirely in the browser, with no game server and no online PvP, and is hosted for free.
 
@@ -22,13 +20,13 @@ A web-first Yu-Gi-Oh! **deck builder** with an integrated **solo / AI simulator*
 | Milestone | Scope |
 |---|---|
 | M0 | Foundations: repo, tooling, CI, deploy |
-| M1 | Card data pipeline and search |
-| M2 | Deck editor, validation, import/export |
+| M1 | Card data pipeline, search and basic offline shell |
+| M2 | Deck editor, validation, import/export, offline decks + early engine spike |
 | M3 | Test hand and probabilities |
 | M4 | Sandbox board |
 | M5 | Rules-enforced solo mode |
 | M6 | AI opponent |
-| M7 | Optional accounts, PWA, Spanish localization |
+| M7 | Optional accounts, full PWA polish, Spanish localization |
 
 Details: [roadmap](docs/product/roadmap.md).
 

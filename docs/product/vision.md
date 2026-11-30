@@ -1,8 +1,8 @@
 # Vision
 
-**Status:** Accepted · **Owner:** OsvalDev · **Created:** 2026-11-23 · **Last updated:** 2026-11-23
+**Status:** Accepted · **Owner:** OsvalDev · **Created:** 2026-11-23 · **Last updated:** 2026-11-30
 
-> **DeckForge is a working title.** It can be renamed by changing the package scope, README and site metadata; no domain logic depends on it. The name must never include Konami trademarks.
+**YGOForge** is an unofficial, non-commercial fan project. No domain logic depends on the brand name, and the project avoids official logos and full Konami trademarks.
 
 ## Problem
 

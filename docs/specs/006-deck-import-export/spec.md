@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-23
+- **Last updated:** 2026-11-30
 - **Milestone:** M2
 
 ## Summary
@@ -34,11 +34,11 @@ Compatibility with EDOPro, YGO Omega and Dueling Nexus lets players bring their 
 ## Functional requirements
 
 - **FR-001:** `parseYdk`, `serializeYdk`, `parseYdke`, `serializeYdke` pure functions in `deck-core` returning typed results.
-- **FR-002:** YDK output starts with `#created by DeckForge`, then `#main`, `#extra`, `!side`, one passcode per line.
+- **FR-002:** YDK output starts with `#created by YGOForge`, then `#main`, `#extra`, `!side`, one passcode per line.
 - **FR-003:** YDKE output is `ydke://<main>!<extra>!<side>!` with standard base64.
 - **FR-004:** Input limits: max 256 KB file and at most 200 passcodes per zone before rejecting; passcodes must be integers in the valid uint32 range.
 - **FR-005:** File picker, drag-and-drop of a file onto the page and paste support, with an import preview and report before replacing or creating a deck.
-- **FR-006:** The share link carries the deck in the URL fragment (`#`) so it is never sent to a server.
+- **FR-006:** The share link carries the deck in the URL fragment (`#`) so it is never sent to a server, encoding the `ydke://` payload safely (`encodeURIComponent` or base64url) so chat apps (Discord, WhatsApp) do not truncate links on `!`, `+`, `/` or `=`.
 - **FR-007:** Imported data is never rendered as HTML.
 
 ## Non-functional requirements

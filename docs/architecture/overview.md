@@ -1,12 +1,12 @@
 # Architecture overview
 
-**Status:** Accepted · **Owner:** OsvalDev · **Created:** 2026-11-23 · **Last updated:** 2026-11-23
+**Status:** Accepted · **Owner:** OsvalDev · **Created:** 2026-11-23 · **Last updated:** 2026-11-30
 
 ## System context
 
 ```mermaid
 flowchart LR
-    User["Player"] --> App["DeckForge SPA"]
+    User["Player"] --> App["YGOForge SPA"]
     App --> CDN["Cloudflare R2: card data + images"]
     Upstream["BabelCDB, LFLists, YGOPRODeck API"] --> Pipeline["GitHub Actions pipeline"]
     Pipeline --> CDN

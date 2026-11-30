@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-23
+- **Last updated:** 2026-11-30
 - **Milestone:** M2
 
 ## Summary
@@ -29,18 +29,22 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 - **AC-3.1:** Given the editor, when I use only the keyboard, then I can add, remove, move between zones and reorder cards, and the changes are announced to screen readers.
 - **AC-4.1:** Given edits, when I reload the page, then the deck is restored from IndexedDB within 500 ms.
 - **AC-4.2:** Given multiple decks, when I create, rename, duplicate or delete one, then the list updates and deletion requires confirmation (with undo).
+- **AC-4.3:** Given local decks, when I export a full JSON backup and restore it in a fresh browser state, then all decks and metadata are restored cleanly.
 - **AC-5.1:** Given the editor, when cards change, then Main/Extra/Side counts and a per-type breakdown update live.
+- **AC-6.1:** Given a Token card, when I attempt to add it to Main, Extra or Side, then it is prevented with an accessible notice.
+- **AC-7.1:** Given a fresh visitor with no saved decks, when they open the editor, then 1–2 preloaded demo decks are offered for one-click loading.
 
 ## Functional requirements
 
-- **FR-001:** Three zones with counts: Main (40–60), Extra (0–15), Side (0–15).
-- **FR-002:** Add, remove, move between zones; undo and redo (at least 50 steps).
-- **FR-003:** Automatic routing based on card type flags, overridable for Side.
+- **FR-001:** Three zones with counts: Main (40–60), Extra (0–15), Side (0–15). Display repeated copies individually in the grid.
+- **FR-002:** Add, remove, move between zones; undo and redo (at least 50 steps). Support power-user shortcuts: right-click to add/remove a copy quickly, `/` to focus card search, and `Ctrl+Z` / `Ctrl+Y` (or `Cmd+Z` / `Cmd+Shift+Z`) for undo/redo.
+- **FR-003:** Automatic routing based on card type flags, overridable for Side. Block adding Tokens (`isToken: true`) to deck zones.
 - **FR-004:** Sorting of each zone (by type, name, level) and manual reorder is optional.
-- **FR-005:** Decks persisted in IndexedDB with `id`, `name`, `format`, `createdAt`, `updatedAt` and passcode lists. Unknown passcodes (removed or unavailable) are kept and flagged.
-- **FR-006:** Deck list with create, rename, duplicate, delete.
+- **FR-005:** Decks persisted in IndexedDB (Dexie) with explicit schema versioning/migrations, graceful handling of `QuotaExceededError` or restricted private-browsing storage, and fields `id`, `name`, `format`, `createdAt`, `updatedAt` and passcode lists. Unknown passcodes (removed or unavailable) are kept and flagged.
+- **FR-006:** Deck list with create, rename, duplicate, delete, plus full backup/restore of all local decks as a `.json` file.
 - **FR-007:** Editing is allowed while validation errors exist; errors are shown inline (see [spec 005](../005-deck-validation-and-banlists/spec.md)).
 - **FR-008:** Responsive layout (editor beside search on desktop, tabs on mobile).
+- **FR-009:** Ship 1–2 preloaded demo decks loadable with one click for onboarding and portfolio demos.
 
 ## Non-functional requirements
 
@@ -50,7 +54,7 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 
 ## Out of scope
 
-- Cloud sync, sharing links (spec 006), deck statistics beyond counts (spec 007).
+- Cloud sync, sharing links (spec 006), deck statistics beyond counts (spec 007), stacked card view.
 
 ## Dependencies
 
@@ -58,8 +62,8 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 
 ## UX notes
 
-- Card stacks show a copy count badge. Pointer drag activates only after a small distance so clicks still work.
+- Repeated copies appear individually in the grid (EDOPro / Master Duel style). Pointer drag activates only after a small distance so clicks still work.
 
 ## Open questions
 
-- Should identical cards appear stacked or individually? (Default: individually in the grid with a count badge option.)
+- None (all M2 editor decisions resolved).

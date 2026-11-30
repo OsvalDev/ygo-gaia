@@ -1,6 +1,6 @@
 # CI/CD
 
-**Last updated:** 2026-11-23
+**Last updated:** 2026-11-30
 
 ## Workflows
 
@@ -32,4 +32,4 @@ Semantic versioning with tags; changelog generated from Conventional Commits.
 
 ## Dependency updates
 
-Renovate (or Dependabot) opens grouped weekly PRs; CI must pass before merge.
+Renovate opens grouped weekly PRs for the pnpm monorepo; CI must pass before merge.

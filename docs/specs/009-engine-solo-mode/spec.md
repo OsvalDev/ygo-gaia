@@ -3,8 +3,8 @@
 - **Status:** Idea
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-23
-- **Milestone:** M5
+- **Last updated:** 2026-11-30
+- **Milestone:** M5 (preceded by a 1-day technical spike at the end of M2)
 
 ## Summary
 
