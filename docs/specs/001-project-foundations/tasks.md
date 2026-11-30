@@ -5,7 +5,7 @@
 
 | ID | Task | Covers | Estimate | Status |
 |---|---|---|---|---|
-| T-001 | Initialize root `package.json` (`packageManager` pnpm, root scripts), `pnpm-workspace.yaml`, and workspace stubs (`apps/web`, `packages/deck-core`, `packages/card-data`, `packages/engine`) | FR-001, AC-1.1 | S | [ ] |
+| T-001 | Initialize root `package.json` (`packageManager` pnpm, root scripts), `pnpm-workspace.yaml`, and workspace stubs (`apps/web`, `packages/deck-core`, `packages/card-data`, `packages/engine`) | FR-001, AC-1.1 | S | [x] |
 | T-002 | Configure shared strict `tsconfig.base.json` and per-package `tsconfig.json` files; wire `pnpm typecheck` | FR-002, AC-1.1 | S | [ ] |
 | T-003 | Configure ESLint flat config (strict TS, React hooks, jsx-a11y, import order, named exports only, module boundary rules) and Prettier; wire `pnpm lint` | FR-003, AC-1.1 | M | [ ] |
 | T-004 | Set up `packages/deck-core` starter `Result<T, E>` utilities and Vitest workspace with ≥ 90% coverage enforcement for `deck-core` | FR-004, AC-1.1 | S | [ ] |
