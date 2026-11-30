@@ -9,7 +9,9 @@ import { readCdbFile, readCdbFiles } from './reader.js';
 
 const tempDirs: string[] = [];
 
-function createTestCdb(rows: Array<{ id: number; name: string; desc: string }>): string {
+function createTestCdb(
+  rows: Array<{ id: number; name: string; desc: string; setcode?: bigint }>,
+): string {
   const dir = mkdtempSync(join(tmpdir(), 'ygo-gaia-cdb-'));
   tempDirs.push(dir);
   const dbPath = join(dir, 'cards.cdb');
@@ -35,11 +37,11 @@ function createTestCdb(rows: Array<{ id: number; name: string; desc: string }>):
     );
   `);
   const insertData = db.prepare(
-    'INSERT INTO datas (id, ot, alias, setcode, type, atk, def, level, race, attribute, category) VALUES (?, 3, 0, 0, 17, 3000, 2500, 8, 8192, 16, 0)',
+    'INSERT INTO datas (id, ot, alias, setcode, type, atk, def, level, race, attribute, category) VALUES (?, 3, 0, ?, 17, 3000, 2500, 8, 8192, 16, 0)',
   );
   const insertText = db.prepare('INSERT INTO texts (id, name, desc) VALUES (?, ?, ?)');
   for (const row of rows) {
-    insertData.run(row.id);
+    insertData.run(row.id, row.setcode ?? 0n);
     insertText.run(row.id, row.name, row.desc);
   }
   db.close();
@@ -66,6 +68,20 @@ describe('BabelCDB SQLite reader', () => {
       atk: 3000,
       def: 2500,
     });
+  });
+
+  it('reads 64-bit setcode values exceeding Number.MAX_SAFE_INTEGER as bigint', () => {
+    const dbPath = createTestCdb([
+      {
+        id: 300,
+        name: 'Multi-Archetype Card',
+        desc: 'Has 4 packed 16-bit setcodes',
+        setcode: 36592129229979961n,
+      },
+    ]);
+
+    const rows = readCdbFile(dbPath);
+    expect(rows[0]?.setcode).toBe(36592129229979961n);
   });
 
   it('deduplicates cards across multiple .cdb files with later files taking precedence', () => {
