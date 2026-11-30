@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { formatCardStat, type Card } from '@ygo-gaia/deck-core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { resolveAssetUrl } from '../loader.js';
 
@@ -38,7 +38,13 @@ function DetailArtwork({ card }: { card: Card }) {
 
 /** Accessible Radix UI Dialog displaying full card stats, artwork, banlist status, and effect text. */
 export function CardDetailDialog({ card, onClose, onReturnFocus }: CardDetailDialogProps) {
-  const lastCardId = card?.id ?? null;
+  const lastCardIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (card !== null) {
+      lastCardIdRef.current = card.id;
+    }
+  }, [card]);
 
   return (
     <Dialog.Root
@@ -53,9 +59,10 @@ export function CardDetailDialog({ card, onClose, onReturnFocus }: CardDetailDia
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
         <Dialog.Content
           onCloseAutoFocus={(event) => {
-            if (lastCardId !== null && onReturnFocus !== undefined) {
+            const targetId = lastCardIdRef.current;
+            if (targetId !== null && onReturnFocus !== undefined) {
               event.preventDefault();
-              onReturnFocus(lastCardId);
+              onReturnFocus(targetId);
             }
           }}
           className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[min(94vw,44rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"

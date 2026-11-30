@@ -107,9 +107,9 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
 
       <fieldset className="space-y-2">
         <legend className="font-medium">Format</legend>
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           {(['tcg', 'ocg'] as const).map((fmt) => (
-            <label key={fmt} className="flex items-center gap-1.5">
+            <label key={fmt} className="flex min-h-7 items-center gap-2">
               <input
                 type="radio"
                 name="banlist-format"
@@ -118,6 +118,7 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
                 onChange={() => {
                   updateFilter('format', fmt);
                 }}
+                className="h-4 w-4 shrink-0"
               />
               <span className="uppercase">{fmt}</span>
             </label>
@@ -127,15 +128,16 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
 
       <fieldset className="space-y-2">
         <legend className="font-medium">Card frame</legend>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {FRAME_OPTIONS.map((option) => (
-            <label key={option.value} className="flex items-center gap-1.5 text-xs">
+            <label key={option.value} className="flex min-h-7 items-center gap-2 text-xs">
               <input
                 type="checkbox"
                 checked={filters.frames.includes(option.value)}
                 onChange={() => {
                   updateFilter('frames', toggleValue(filters.frames, option.value));
                 }}
+                className="h-4 w-4 shrink-0"
               />
               <span>{option.label}</span>
             </label>
@@ -145,15 +147,16 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
 
       <fieldset className="space-y-2">
         <legend className="font-medium">Attribute</legend>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {ATTRIBUTE_OPTIONS.map((attr) => (
-            <label key={attr} className="flex items-center gap-1.5 text-xs">
+            <label key={attr} className="flex min-h-7 items-center gap-2 text-xs">
               <input
                 type="checkbox"
                 checked={filters.attributes.includes(attr)}
                 onChange={() => {
                   updateFilter('attributes', toggleValue(filters.attributes, attr));
                 }}
+                className="h-4 w-4 shrink-0"
               />
               <span>{attr}</span>
             </label>
@@ -259,13 +262,14 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
             />
           </div>
         </div>
-        <label className="flex items-center gap-1.5 text-xs">
+        <label className="flex min-h-7 items-center gap-2 text-xs">
           <input
             type="checkbox"
             checked={filters.includeUnknownAtk}
             onChange={(event) => {
               updateFilter('includeUnknownAtk', event.target.checked);
             }}
+            className="h-4 w-4 shrink-0"
           />
           <span>Include ? ATK</span>
         </label>
@@ -307,13 +311,14 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
             />
           </div>
         </div>
-        <label className="flex items-center gap-1.5 text-xs">
+        <label className="flex min-h-7 items-center gap-2 text-xs">
           <input
             type="checkbox"
             checked={filters.includeUnknownDef}
             onChange={(event) => {
               updateFilter('includeUnknownDef', event.target.checked);
             }}
+            className="h-4 w-4 shrink-0"
           />
           <span>Include ? DEF</span>
         </label>
@@ -343,9 +348,9 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
 
       <fieldset className="space-y-2">
         <legend className="font-medium">Banlist status</legend>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {BANLIST_OPTIONS.map((option) => (
-            <label key={option.value} className="flex items-center gap-1.5 text-xs">
+            <label key={option.value} className="flex min-h-7 items-center gap-2 text-xs">
               <input
                 type="checkbox"
                 checked={filters.banlistStatuses.includes(option.value)}
@@ -355,6 +360,7 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
                     toggleValue(filters.banlistStatuses, option.value),
                   );
                 }}
+                className="h-4 w-4 shrink-0"
               />
               <span>{option.label}</span>
             </label>
@@ -364,15 +370,16 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
 
       <fieldset className="space-y-2">
         <legend className="font-medium">Format legality</legend>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {LEGALITY_OPTIONS.map((option) => (
-            <label key={option.value} className="flex items-center gap-1.5 text-xs">
+            <label key={option.value} className="flex min-h-7 items-center gap-2 text-xs">
               <input
                 type="checkbox"
                 checked={filters.legalities.includes(option.value)}
                 onChange={() => {
                   updateFilter('legalities', toggleValue(filters.legalities, option.value));
                 }}
+                className="h-4 w-4 shrink-0"
               />
               <span>{option.label}</span>
             </label>
