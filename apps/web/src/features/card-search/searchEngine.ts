@@ -12,7 +12,7 @@ export function createSearchIndex(
     searchOptions: {
       boost: { name: 3, desc: 1 },
       prefix: true,
-      fuzzy: 0.2,
+      fuzzy: (term) => (term.length >= 4 ? 0.2 : false),
       combineWith: 'AND',
     },
   });

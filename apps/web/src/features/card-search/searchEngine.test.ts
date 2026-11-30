@@ -41,16 +41,39 @@ describe('MiniSearch engine', () => {
       'Labrynth',
       'Sky Striker',
     ];
+    const suffixes = [
+      'Sentinel',
+      'Guardian',
+      'Invoker',
+      'Vanguard',
+      'Warden',
+      'Striker',
+      'Sovereign',
+      'Emissary',
+      'Alchemist',
+      'Chronicler',
+    ];
+    const effects = [
+      'Special Summon 1 monster from your GY and draw 1 card.',
+      'If this card is Normal Summoned: Target 1 card on the field; destroy it.',
+      'Add 1 Spell/Trap from your Deck to your hand.',
+      'Banish 1 monster from your opponent field until the End Phase.',
+      'Negate the activation of a monster effect, and if you do, banish it.',
+      'Send 1 monster from your Deck to the GY.',
+      'All monsters you control gain 500 ATK until the end of this turn.',
+      'Target 2 cards in your GY; shuffle them into the Deck.',
+      'Discard 1 card; Special Summon this card from your hand.',
+      'Cannot be destroyed by battle or card effects.',
+    ];
     const syntheticCards: SearchIndexDoc[] = [];
     for (let i = 1; i <= 14_000; i += 1) {
       const prefix = prefixes[i % prefixes.length] ?? 'Dragon';
+      const suffix = suffixes[Math.floor(i / prefixes.length) % suffixes.length] ?? 'Sentinel';
+      const desc = effects[i % effects.length] ?? effects[0] ?? '';
       syntheticCards.push({
         id: i,
-        name: `${prefix} Sentinel ${String(i)}`,
-        desc:
-          i % 10 === 0
-            ? 'Special Summon 1 monster from your GY and draw 1 card.'
-            : 'If this card is Normal Summoned: Target 1 card on the field; destroy it.',
+        name: `${prefix} ${suffix} ${String(i)}`,
+        desc,
       });
     }
 
