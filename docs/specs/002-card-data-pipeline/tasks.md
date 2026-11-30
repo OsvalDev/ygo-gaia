@@ -5,7 +5,7 @@
 
 | ID    | Task                                                                                                                                                                              | Covers                                 | Estimate | Status |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- | ------ |
-| T-001 | Add canonical `Card`, `CardStat`, `CardManifest`, and `ImagesIndex` types + unit tests in `packages/deck-core` (keeping ≥ 90% coverage)                                           | FR-005, AC-3.1, AC-4.1                 | S        | [ ]    |
+| T-001 | Add canonical `Card`, `CardStat`, `CardManifest`, and `ImagesIndex` types + unit tests in `packages/deck-core` (keeping ≥ 90% coverage)                                           | FR-005, AC-3.1, AC-4.1                 | S        | [x]    |
 | T-002 | Configure `packages/card-data` dependencies (`@ygo-gaia/deck-core`, `sharp`, `@aws-sdk/client-s3`, `zod`), `pnpm-workspace.yaml` `allowBuilds`, and ~50-card committed fixtures   | FR-001, AC-4.1, AC-7.1                 | M        | [ ]    |
 | T-003 | Implement BabelCDB SQLite reader (`node:sqlite`), `ot` pool filter (exclude Rush/Speed/Skill/anime, emit `formatLegality` + `isToken`), and bitmask decoders + unit tests         | FR-001, FR-002, AC-4.1, AC-7.1         | M        | [ ]    |
 | T-004 | Implement LFLists parser (`0TCG`, `1OCG`) enforcing the strict printed-name banlist rule (`aliasCard.name === card.name` only) + unit tests                                       | FR-004, AC-4.1                         | S        | [ ]    |
