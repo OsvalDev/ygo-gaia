@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import { parseLfList, resolveBanlistForCards } from '../banlist/parser.js';
+import { normalizeRawCard, type RawCdbRow } from '../cdb/decode.js';
+
+import { fetchYgoProDeckCatalog } from './fetch.js';
+import { mergeCardMetadata, type YgoProDeckCardEntry } from './merger.js';
+
+const FIXTURES_DIR = resolve(import.meta.dirname, '../../fixtures');
+const RAW_CARDS = JSON.parse(
+  readFileSync(resolve(FIXTURES_DIR, 'raw-cards.json'), 'utf8'),
+) as RawCdbRow[];
+const YGOPRO_FIXTURE = JSON.parse(
+  readFileSync(resolve(FIXTURES_DIR, 'ygoprodeck.json'), 'utf8'),
+) as { data: YgoProDeckCardEntry[] };
+const TCG_LFLIST = readFileSync(resolve(FIXTURES_DIR, '0TCG.lflist.conf'), 'utf8');
+const OCG_LFLIST = readFileSync(resolve(FIXTURES_DIR, '1OCG.lflist.conf'), 'utf8');
+
+describe('Upstream merger and fetcher', () => {
+  it('merges archetypes and image keys while preserving OCG/prerelease cards absent from YGOPRODeck', () => {
+    const cdbCards = RAW_CARDS.map(normalizeRawCard).filter(
+      (c): c is NonNullable<typeof c> => c !== null,
+    );
+    const banlists = resolveBanlistForCards(
+      cdbCards,
+      parseLfList(TCG_LFLIST),
+      parseLfList(OCG_LFLIST),
+    );
+    const availableImagePasscodes = new Set([89631139, 46986414, 46986415]);
+
+    const { cards, imageSources } = mergeCardMetadata({
+      cdbCards,
+      banlists,
+      ygoProDeckCards: YGOPRO_FIXTURE.data,
+      availableImagePasscodes,
+    });
+
+    const blueEyes = cards.find((c) => c.id === 89631139);
+    expect(blueEyes?.archetypes).toEqual(['Blue-Eyes']);
+    expect(blueEyes?.image).toEqual({
+      small: 'images/small/89631139.webp',
+      large: 'images/large/89631139.webp',
+      cropped: 'images/cropped/89631139.webp',
+    });
+
+    // Alt art inherits archetype and image from parent card_images array
+    const darkMagicianAlt = cards.find((c) => c.id === 46986415);
+    expect(darkMagicianAlt?.archetypes).toEqual(['Dark Magician']);
+    expect(darkMagicianAlt?.banlist).toEqual({ tcg: 'semi-limited', ocg: 'limited' });
+    expect(imageSources.get(46986415)?.fullUrl).toContain('46986415.jpg');
+
+    // OCG-only and prerelease cards missing from YGOPRODeck still emit with null image keys
+    const ocgOnly = cards.find((c) => c.id === 99000001);
+    const prerelease = cards.find((c) => c.id === 99000003);
+    expect(ocgOnly?.formatLegality).toBe('ocg');
+    expect(ocgOnly?.image).toEqual({ small: null, large: null, cropped: null });
+    expect(prerelease?.formatLegality).toBe('prerelease');
+    expect(prerelease?.image).toEqual({ small: null, large: null, cropped: null });
+  });
+
+  it('fetches YGOPRODeck catalog via injectable fetch and rejects error responses', async () => {
+    const okFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(YGOPRO_FIXTURE), { status: 200 }));
+    const entries = await fetchYgoProDeckCatalog(okFetch);
+    expect(entries.length).toBeGreaterThan(0);
+
+    const failFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('error', { status: 503 }));
+    await expect(fetchYgoProDeckCatalog(failFetch)).rejects.toThrow('503');
+  });
+});

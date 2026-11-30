@@ -1,0 +1,114 @@
+{
+  "data": [
+    {
+      "id": 89631139,
+      "name": "Blue-Eyes White Dragon",
+      "archetype": "Blue-Eyes",
+      "card_images": [
+        {
+          "id": 89631139,
+          "image_url": "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/89631139.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/89631139.jpg"
+        }
+      ]
+    },
+    {
+      "id": 46986414,
+      "name": "Dark Magician",
+      "archetype": "Dark Magician",
+      "card_images": [
+        {
+          "id": 46986414,
+          "image_url": "https://images.ygoprodeck.com/images/cards/46986414.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/46986414.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/46986414.jpg"
+        },
+        {
+          "id": 46986415,
+          "image_url": "https://images.ygoprodeck.com/images/cards/46986415.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/46986415.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/46986415.jpg"
+        }
+      ]
+    },
+    {
+      "id": 74677422,
+      "name": "Red-Eyes Black Dragon",
+      "archetype": "Red-Eyes",
+      "card_images": [
+        {
+          "id": 74677422,
+          "image_url": "https://images.ygoprodeck.com/images/cards/74677422.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/74677422.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/74677422.jpg"
+        }
+      ]
+    },
+    {
+      "id": 76812113,
+      "name": "Harpie Lady",
+      "archetype": "Harpie",
+      "card_images": [
+        {
+          "id": 76812113,
+          "image_url": "https://images.ygoprodeck.com/images/cards/76812113.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/76812113.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/76812113.jpg"
+        }
+      ]
+    },
+    {
+      "id": 16178681,
+      "name": "Odd-Eyes Pendulum Dragon",
+      "archetype": "Odd-Eyes",
+      "card_images": [
+        {
+          "id": 16178681,
+          "image_url": "https://images.ygoprodeck.com/images/cards/16178681.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/16178681.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/16178681.jpg"
+        }
+      ]
+    },
+    {
+      "id": 44508094,
+      "name": "Stardust Dragon",
+      "archetype": "Stardust",
+      "card_images": [
+        {
+          "id": 44508094,
+          "image_url": "https://images.ygoprodeck.com/images/cards/44508094.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/44508094.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/44508094.jpg"
+        }
+      ]
+    },
+    {
+      "id": 84013237,
+      "name": "Number 39: Utopia",
+      "archetype": "Utopia",
+      "card_images": [
+        {
+          "id": 84013237,
+          "image_url": "https://images.ygoprodeck.com/images/cards/84013237.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/84013237.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/84013237.jpg"
+        }
+      ]
+    },
+    {
+      "id": 1861629,
+      "name": "Decode Talker",
+      "archetype": "Code Talker",
+      "card_images": [
+        {
+          "id": 1861629,
+          "image_url": "https://images.ygoprodeck.com/images/cards/1861629.jpg",
+          "image_url_small": "https://images.ygoprodeck.com/images/cards_small/1861629.jpg",
+          "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/1861629.jpg"
+        }
+      ]
+    }
+  ]
+}

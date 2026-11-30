@@ -1,0 +1,12 @@
+{
+  "version": "2026-11-30-be52e765",
+  "generatedAt": "2026-11-30T00:00:00.000Z",
+  "cardCount": 50,
+  "sha256": "be52e76550b8dad99b5735a2707b0bad6b4493d47c53d9e7565e5cb79b50fe9d",
+  "cardsUrl": "cards.fixture.json",
+  "imagesBaseUrl": "images",
+  "upstream": {
+    "babelCdbSha": "fixture-babelcdb",
+    "lfListsSha": "fixture-lflists"
+  }
+}
