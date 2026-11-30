@@ -28,6 +28,11 @@ export function AppShell({ children }: AppShellProps) {
                   Home
                 </Link>
               </li>
+              <li>
+                <Link to="/cards" className="hover:underline">
+                  Cards
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>

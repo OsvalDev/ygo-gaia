@@ -9,6 +9,11 @@ const HomePage = lazy(async () => {
   return { default: mod.HomePage };
 });
 
+const CardSearchPage = lazy(async () => {
+  const mod = await import('./features/card-search/index.js');
+  return { default: mod.CardSearchPage };
+});
+
 /** Root application component with error boundary, shell and lazy routing. */
 export function App() {
   return (
@@ -18,6 +23,7 @@ export function App() {
           <Suspense fallback={<p role="status">Loading…</p>}>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/cards" element={<CardSearchPage />} />
             </Routes>
           </Suspense>
         </AppShell>
