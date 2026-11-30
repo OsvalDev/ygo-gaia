@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { parseLfList, resolveBanlistForCards } from '../banlist/parser.js';
 import { normalizeRawCard, type RawCdbRow } from '../cdb/decode.js';
 
-import { fetchYgoProDeckCatalog } from './fetch.js';
+import { fetchYgoProDeckCatalog, selectOfficialCdbFiles } from './fetch.js';
 import { mergeCardMetadata, type YgoProDeckCardEntry } from './merger.js';
 
 const FIXTURES_DIR = resolve(import.meta.dirname, '../../fixtures');
@@ -72,5 +72,28 @@ describe('Upstream merger and fetcher', () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response('error', { status: 503 }));
     await expect(fetchYgoProDeckCatalog(failFetch)).rejects.toThrow('503');
+  });
+
+  it('selects only official TCG/OCG/prerelease .cdb files and excludes Rush/Skill/unofficial/goat', () => {
+    const selected = selectOfficialCdbFiles([
+      'README.md',
+      'cards-rush.cdb',
+      'cards-skills.cdb',
+      'cards-skills-unofficial.cdb',
+      'cards-unofficial.cdb',
+      'goat-entries.cdb',
+      'prerelease-cards-rush.cdb',
+      'prerelease-imph.cdb',
+      'release-dbgv.cdb',
+      'release-betb.cdb',
+      'cards.cdb',
+    ]);
+
+    expect(selected).toEqual([
+      'cards.cdb',
+      'release-betb.cdb',
+      'release-dbgv.cdb',
+      'prerelease-imph.cdb',
+    ]);
   });
 });
