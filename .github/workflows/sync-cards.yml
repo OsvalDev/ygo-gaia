@@ -1,0 +1,51 @@
+name: Sync Cards
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run without publishing to R2'
+        type: boolean
+        default: false
+      max_images:
+        description: 'Max new card images to process per run'
+        type: string
+        default: '400'
+
+concurrency:
+  group: sync-cards
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync-cards-to-r2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run fixture sanity check
+        run: pnpm --filter @ygo-gaia/card-data sync -- --fixtures --dry-run
+      - name: Sync card data and publish to R2
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MAX_IMAGES: ${{ inputs.max_images || '400' }}
+        run: |
+          FLAGS="--max-images=${MAX_IMAGES}"
+          if [ "${DRY_RUN}" = "true" ]; then
+            FLAGS="${FLAGS} --dry-run"
+          fi
+          pnpm --filter @ygo-gaia/card-data sync -- ${FLAGS}
