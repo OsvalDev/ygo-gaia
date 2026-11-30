@@ -44,6 +44,27 @@ export async function fetchYgoProDeckCatalog(
   return payload.data;
 }
 
+const EXCLUDED_CDB_FRAGMENTS = ['rush', 'skill', 'unofficial', 'goat'];
+
+export function selectOfficialCdbFiles(entries: ReadonlyArray<string>): string[] {
+  const official = entries.filter((entry) => {
+    if (!entry.endsWith('.cdb')) {
+      return false;
+    }
+    const lower = entry.toLowerCase();
+    if (EXCLUDED_CDB_FRAGMENTS.some((fragment) => lower.includes(fragment))) {
+      return false;
+    }
+    return lower === 'cards.cdb' || lower.startsWith('release-') || lower.startsWith('prerelease-');
+  });
+
+  const main = official.filter((name) => name === 'cards.cdb');
+  const releases = official.filter((name) => name.startsWith('release-')).sort();
+  const prereleases = official.filter((name) => name.startsWith('prerelease-')).sort();
+
+  return [...main, ...releases, ...prereleases];
+}
+
 export async function fetchUpstreamSnapshot(
   fetchImpl: typeof fetch = fetch,
 ): Promise<UpstreamSnapshot> {
@@ -59,18 +80,15 @@ export async function fetchUpstreamSnapshot(
     ]);
 
     const babelEntries = await readdir(babelDir);
-    const cdbFilePaths = babelEntries
-      .filter((entry) => entry.endsWith('.cdb'))
-      .sort()
-      .map((entry) => join(babelDir, entry));
+    const cdbFilePaths = selectOfficialCdbFiles(babelEntries).map((entry) => join(babelDir, entry));
 
     if (cdbFilePaths.length === 0) {
-      throw new Error('No .cdb files found in ProjectIgnis/BabelCDB');
+      throw new Error('No official .cdb files found in ProjectIgnis/BabelCDB');
     }
 
     const [tcgLfListContent, ocgLfListContent] = await Promise.all([
       readFile(join(lfListsDir, '0TCG.lflist.conf'), 'utf8'),
-      readFile(join(lfListsDir, '1OCG.lflist.conf'), 'utf8'),
+      readFile(join(lfListsDir, 'OCG.lflist.conf'), 'utf8'),
     ]);
 
     return {
