@@ -4,14 +4,14 @@
 
 ## Layers
 
-| Layer | Tool | Scope | Target |
-|---|---|---|---|
-| Unit | Vitest | `deck-core` (validation, codecs, math), `card-data` transforms | ≥ 90% line coverage in `deck-core` |
-| Property-based | Vitest + fast-check | Codec round-trips, probability invariants | Key invariants per spec |
-| Component | Vitest + Testing Library | Feature components and hooks, user-centric queries | Critical UI behaviors |
-| E2E | Playwright | Core flows: search → add → validate → export | A small, stable set |
-| Accessibility | @axe-core/playwright + keyboard tests | Every page and the deck editor flow | Zero serious/critical violations |
-| Performance | Vitest benchmarks, bundle-size check, Lighthouse CI | Search time, bundle budget | Constitution budgets |
+| Layer          | Tool                                                | Scope                                                          | Target                             |
+| -------------- | --------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------- |
+| Unit           | Vitest                                              | `deck-core` (validation, codecs, math), `card-data` transforms | ≥ 90% line coverage in `deck-core` |
+| Property-based | Vitest + fast-check                                 | Codec round-trips, probability invariants                      | Key invariants per spec            |
+| Component      | Vitest + Testing Library                            | Feature components and hooks, user-centric queries             | Critical UI behaviors              |
+| E2E            | Playwright                                          | Core flows: search → add → validate → export                   | A small, stable set                |
+| Accessibility  | @axe-core/playwright + keyboard tests               | Every page and the deck editor flow                            | Zero serious/critical violations   |
+| Performance    | Vitest benchmarks, bundle-size check, Lighthouse CI | Search time, bundle budget                                     | Constitution budgets               |
 
 ## Principles
 

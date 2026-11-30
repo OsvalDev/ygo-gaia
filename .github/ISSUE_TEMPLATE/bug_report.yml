@@ -19,7 +19,7 @@ body:
     id: spec
     attributes:
       label: Related spec / requirement ID
-      placeholder: "e.g. 005 / AC-2.1"
+      placeholder: 'e.g. 005 / AC-2.1'
   - type: input
     id: env
     attributes:

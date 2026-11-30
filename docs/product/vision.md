@@ -10,11 +10,11 @@ Existing simulators (EDOPro, YGO Omega, Dueling Nexus, Fuwalab) are focused on d
 
 ## Users
 
-| Persona | Needs |
-|---|---|
+| Persona                       | Needs                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | **Competitive theorycrafter** | Exact copy counts, banlist validation, opening-hand probabilities, quick goldfishing, import/export with other simulators. |
-| **Casual brewer** | Browse and filter cards easily, build for fun, share a deck link. |
-| **Newcomer** | Clear validation messages, understand why a deck is illegal. |
+| **Casual brewer**             | Browse and filter cards easily, build for fun, share a deck link.                                                          |
+| **Newcomer**                  | Clear validation messages, understand why a deck is illegal.                                                               |
 
 ## Goals
 

@@ -17,16 +17,16 @@ A web-first Yu-Gi-Oh! **deck builder** with an integrated **solo / AI simulator*
 
 ## Roadmap
 
-| Milestone | Scope |
-|---|---|
-| M0 | Foundations: repo, tooling, CI, deploy |
-| M1 | Card data pipeline, search and basic offline shell |
-| M2 | Deck editor, validation, import/export, offline decks + early engine spike |
-| M3 | Test hand and probabilities |
-| M4 | Sandbox board |
-| M5 | Rules-enforced solo mode |
-| M6 | AI opponent |
-| M7 | Optional accounts, full PWA polish, Spanish localization |
+| Milestone | Scope                                                                      |
+| --------- | -------------------------------------------------------------------------- |
+| M0        | Foundations: repo, tooling, CI, deploy                                     |
+| M1        | Card data pipeline, search and basic offline shell                         |
+| M2        | Deck editor, validation, import/export, offline decks + early engine spike |
+| M3        | Test hand and probabilities                                                |
+| M4        | Sandbox board                                                              |
+| M5        | Rules-enforced solo mode                                                   |
+| M6        | AI opponent                                                                |
+| M7        | Optional accounts, full PWA polish, Spanish localization                   |
 
 Details: [roadmap](docs/product/roadmap.md).
 

@@ -19,9 +19,9 @@ body:
     attributes:
       label: Does a spec exist for this?
       options:
-        - "Yes, it is in docs/specs"
-        - "No, I will write one"
-        - "No, I need help writing one"
+        - 'Yes, it is in docs/specs'
+        - 'No, I will write one'
+        - 'No, I need help writing one'
     validations:
       required: true
   - type: checkboxes

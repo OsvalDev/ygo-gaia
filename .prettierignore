@@ -1,0 +1,8 @@
+dist/
+coverage/
+pnpm-lock.yaml
+playwright-report/
+test-results/
+LICENSE
+.cache/
+packages/card-data/out/
