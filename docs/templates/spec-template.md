@@ -1,7 +1,7 @@
 # Spec NNN: Title
 
 - **Status:** Idea | Draft | Accepted | Implemented | Superseded
-- **Owner:** 
+- **Owner:**
 - **Created:** YYYY-MM-DD
 - **Last updated:** YYYY-MM-DD
 - **Milestone:** M?

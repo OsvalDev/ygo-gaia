@@ -4,11 +4,11 @@
 
 ## Workflows
 
-| Workflow | Trigger | Steps |
-|---|---|---|
-| `ci.yml` | Pull requests, pushes to `master` | Install (pnpm, cached), lint, typecheck, unit and component tests with coverage, build with bundle-size check, Playwright e2e and axe |
-| `deploy.yml` | Push to `master` after CI passes | Build `apps/web`, deploy to Cloudflare Pages (preview deployments on PRs) |
-| `sync-cards.yml` | Daily cron and manual dispatch | Run `packages/card-data` pipeline, validate output, upload data and new images to R2, publish new `manifest.json` last |
+| Workflow         | Trigger                           | Steps                                                                                                                                 |
+| ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`         | Pull requests, pushes to `master` | Install (pnpm, cached), lint, typecheck, unit and component tests with coverage, build with bundle-size check, Playwright e2e and axe |
+| `deploy.yml`     | Push to `master` after CI passes  | Build `apps/web`, deploy to Cloudflare Pages (preview deployments on PRs)                                                             |
+| `sync-cards.yml` | Daily cron and manual dispatch    | Run `packages/card-data` pipeline, validate output, upload data and new images to R2, publish new `manifest.json` last                |
 
 ## Secrets (names only)
 

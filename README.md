@@ -17,16 +17,16 @@ A web-first Yu-Gi-Oh! **deck builder** with an integrated **solo / AI simulator*
 
 ## Roadmap
 
-| Milestone | Scope |
-|---|---|
-| M0 | Foundations: repo, tooling, CI, deploy |
-| M1 | Card data pipeline, search and basic offline shell |
-| M2 | Deck editor, validation, import/export, offline decks + early engine spike |
-| M3 | Test hand and probabilities |
-| M4 | Sandbox board |
-| M5 | Rules-enforced solo mode |
-| M6 | AI opponent |
-| M7 | Optional accounts, full PWA polish, Spanish localization |
+| Milestone | Scope                                                                      |
+| --------- | -------------------------------------------------------------------------- |
+| M0        | Foundations: repo, tooling, CI, deploy                                     |
+| M1        | Card data pipeline, search and basic offline shell                         |
+| M2        | Deck editor, validation, import/export, offline decks + early engine spike |
+| M3        | Test hand and probabilities                                                |
+| M4        | Sandbox board                                                              |
+| M5        | Rules-enforced solo mode                                                   |
+| M6        | AI opponent                                                                |
+| M7        | Optional accounts, full PWA polish, Spanish localization                   |
 
 Details: [roadmap](docs/product/roadmap.md).
 
@@ -49,7 +49,15 @@ Start at the [docs index](docs/README.md) and read [CONTRIBUTING](CONTRIBUTING.m
 
 ## Getting started
 
-Coming in M0 (see [spec 001](docs/specs/001-project-foundations/spec.md)).
+Requirements: **Node 24 LTS** and **pnpm** (`corepack enable`).
+
+```bash
+pnpm install
+pnpm check   # lint, typecheck, and unit/component tests with coverage
+pnpm dev     # start apps/web locally
+pnpm build   # build workspaces and verify <= 200 KB gzip initial JS budget
+pnpm e2e     # run Playwright + axe accessibility tests against preview
+```
 
 ## Legal
 

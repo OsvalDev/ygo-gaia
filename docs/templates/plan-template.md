@@ -2,7 +2,7 @@
 
 - **Spec:** `spec.md`
 - **Status:** Draft | Accepted | Implemented
-- **Owner:** 
+- **Owner:**
 - **Created:** YYYY-MM-DD
 - **Last updated:** YYYY-MM-DD
 

@@ -1,7 +1,7 @@
 # ADR NNNN: Title
 
 - **Status:** Proposed | Accepted | Superseded by ADR-XXXX
-- **Owner:** 
+- **Owner:**
 - **Created:** YYYY-MM-DD
 - **Last updated:** YYYY-MM-DD
 

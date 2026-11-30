@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  commands:
+    eslint:
+      glob: '*.{js,mjs,ts,tsx}'
+      run: pnpm exec eslint --no-warn-ignored {staged_files}
+    prettier:
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}

@@ -19,14 +19,14 @@ Spec statuses: `Idea` → `Draft` → `Accepted` → `Implemented` (or `Supersed
 
 ## Where things live
 
-| Artifact | Location | Purpose |
-|---|---|---|
-| Constitution | [constitution.md](constitution.md) | Non-negotiable principles |
-| Glossary | [glossary.md](glossary.md) | Shared vocabulary |
-| Vision | [product/vision.md](product/vision.md) | Problem, users, goals, non-goals |
-| Roadmap | [product/roadmap.md](product/roadmap.md) | Milestones mapped to specs |
-| Architecture | [architecture/overview.md](architecture/overview.md), [architecture/tech-stack.md](architecture/tech-stack.md) | System design and stack |
-| Engineering | [engineering/coding-standards.md](engineering/coding-standards.md), [engineering/testing-strategy.md](engineering/testing-strategy.md), [engineering/ci-cd.md](engineering/ci-cd.md) | How we build |
-| ADRs | [adr/](adr/0000-template.md) | Why we decided what we decided |
-| Specs | [specs/README.md](specs/README.md) | What we build |
-| Templates | [templates/](templates/spec-template.md) | Spec, plan and tasks templates |
+| Artifact     | Location                                                                                                                                                                             | Purpose                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| Constitution | [constitution.md](constitution.md)                                                                                                                                                   | Non-negotiable principles        |
+| Glossary     | [glossary.md](glossary.md)                                                                                                                                                           | Shared vocabulary                |
+| Vision       | [product/vision.md](product/vision.md)                                                                                                                                               | Problem, users, goals, non-goals |
+| Roadmap      | [product/roadmap.md](product/roadmap.md)                                                                                                                                             | Milestones mapped to specs       |
+| Architecture | [architecture/overview.md](architecture/overview.md), [architecture/tech-stack.md](architecture/tech-stack.md)                                                                       | System design and stack          |
+| Engineering  | [engineering/coding-standards.md](engineering/coding-standards.md), [engineering/testing-strategy.md](engineering/testing-strategy.md), [engineering/ci-cd.md](engineering/ci-cd.md) | How we build                     |
+| ADRs         | [adr/](adr/0000-template.md)                                                                                                                                                         | Why we decided what we decided   |
+| Specs        | [specs/README.md](specs/README.md)                                                                                                                                                   | What we build                    |
+| Templates    | [templates/](templates/spec-template.md)                                                                                                                                             | Spec, plan and tasks templates   |
