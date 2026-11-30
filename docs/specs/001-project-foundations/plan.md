@@ -11,12 +11,12 @@
 Establish a strict, self-enforcing pnpm monorepo on Node 24 LTS (with `packageManager` pinned via Corepack) so every quality gate in the [constitution](../../constitution.md) is automated before any domain feature is written.
 
 ### Workspace & package layout
-- Package scope: `@ygoforge/*`.
+- Package scope: `@ygo-gaia/*`.
 - Workspaces declared in `pnpm-workspace.yaml`:
-  - `apps/web` (`@ygoforge/web`): React 19 + Vite + TypeScript + Tailwind CSS v4 + React Router v7 (SPA mode, lazy routes) + Radix UI.
-  - `packages/deck-core` (`@ygoforge/deck-core`): Pure TypeScript domain library (zero React/DOM/Node I/O imports). Starts with a minimal placeholder utility + unit test proving ≥ 90% coverage enforcement.
-  - `packages/card-data` (`@ygoforge/card-data`): Node CLI/pipeline package stub ready for M1.
-  - `packages/engine` (`@ygoforge/engine`): Engine wrapper stub ready for the M2 spike and M5.
+  - `apps/web` (`@ygo-gaia/web`): React 19 + Vite + TypeScript + Tailwind CSS v4 + React Router v7 (SPA mode, lazy routes) + Radix UI.
+  - `packages/deck-core` (`@ygo-gaia/deck-core`): Pure TypeScript domain library (zero React/DOM/Node I/O imports). Starts with a minimal placeholder utility + unit test proving ≥ 90% coverage enforcement.
+  - `packages/card-data` (`@ygo-gaia/card-data`): Node CLI/pipeline package stub ready for M1.
+  - `packages/engine` (`@ygo-gaia/engine`): Engine wrapper stub ready for the M2 spike and M5.
 
 ### TypeScript & linting
 - Shared `tsconfig.base.json` at repo root with `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`, `noImplicitOverride: true`, `verbatimModuleSyntax: true`, `isolatedModules: true`.

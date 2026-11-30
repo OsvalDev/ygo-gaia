@@ -34,7 +34,7 @@ Compatibility with EDOPro, YGO Omega and Dueling Nexus lets players bring their 
 ## Functional requirements
 
 - **FR-001:** `parseYdk`, `serializeYdk`, `parseYdke`, `serializeYdke` pure functions in `deck-core` returning typed results.
-- **FR-002:** YDK output starts with `#created by YGOForge`, then `#main`, `#extra`, `!side`, one passcode per line.
+- **FR-002:** YDK output starts with `#created by YGO Gaia`, then `#main`, `#extra`, `!side`, one passcode per line.
 - **FR-003:** YDKE output is `ydke://<main>!<extra>!<side>!` with standard base64.
 - **FR-004:** Input limits: max 256 KB file and at most 200 passcodes per zone before rejecting; passcodes must be integers in the valid uint32 range.
 - **FR-005:** File picker, drag-and-drop of a file onto the page and paste support, with an import preview and report before replacing or creating a deck.

@@ -1,4 +1,4 @@
-# YGOForge
+# YGO Gaia
 
 A web-first Yu-Gi-Oh! **deck builder** with an integrated **solo / AI simulator**. It runs entirely in the browser, with no game server and no online PvP, and is hosted for free.
 

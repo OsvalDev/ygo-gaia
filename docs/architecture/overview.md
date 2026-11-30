@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    User["Player"] --> App["YGOForge SPA"]
+    User["Player"] --> App["YGO Gaia SPA"]
     App --> CDN["Cloudflare R2: card data + images"]
     Upstream["BabelCDB, LFLists, YGOPRODeck API"] --> Pipeline["GitHub Actions pipeline"]
     Pipeline --> CDN

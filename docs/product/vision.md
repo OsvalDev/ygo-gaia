@@ -2,7 +2,7 @@
 
 **Status:** Accepted · **Owner:** OsvalDev · **Created:** 2026-11-23 · **Last updated:** 2026-11-30
 
-**YGOForge** is an unofficial, non-commercial fan project. No domain logic depends on the brand name, and the project avoids official logos and full Konami trademarks.
+**YGO Gaia** is an unofficial, non-commercial fan project. No domain logic depends on the brand name, and the project avoids official logos and full Konami trademarks.
 
 ## Problem
 
