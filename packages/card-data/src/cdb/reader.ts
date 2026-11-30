@@ -39,7 +39,7 @@ function toRawCdbRow(record: Record<string, unknown>): RawCdbRow {
 }
 
 export function readCdbFile(filePath: string): RawCdbRow[] {
-  const db = new DatabaseSync(filePath, { readOnly: true });
+  const db = new DatabaseSync(filePath, { readOnly: true, readBigInts: true });
   try {
     const rows = db.prepare(QUERY_CARDS_SQL).all() as Array<Record<string, unknown>>;
     return rows.map(toRawCdbRow);
