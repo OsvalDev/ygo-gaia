@@ -1,10 +1,39 @@
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  build: {
-    manifest: true,
-  },
+function cloudflareHeadersPlugin(assetOrigin: string): Plugin {
+  return {
+    name: 'cloudflare-headers',
+    closeBundle() {
+      const origin = assetOrigin.trim();
+      const imgSrc = origin ? `'self' data: ${origin}` : `'self' data:`;
+      const connectSrc = origin ? `'self' ${origin}` : `'self'`;
+
+      const content = [
+        '/*',
+        `  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src ${imgSrc}; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,
+        '  X-Content-Type-Options: nosniff',
+        '  X-Frame-Options: DENY',
+        '  Referrer-Policy: strict-origin-when-cross-origin',
+        '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
+        '',
+      ].join('\n');
+
+      writeFileSync(resolve(import.meta.dirname, 'dist/_headers'), content, 'utf8');
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, import.meta.dirname, 'VITE_');
+  return {
+    plugins: [react(), tailwindcss(), cloudflareHeadersPlugin(env.VITE_ASSET_ORIGIN ?? '')],
+    build: {
+      manifest: true,
+    },
+  };
 });
