@@ -9,6 +9,16 @@ const CardStatSchema = z.union([z.number().int().nonnegative(), z.literal('unkno
 
 const BanlistStatusSchema = z.enum(['forbidden', 'limited', 'semi-limited', 'unlimited']);
 
+export const UpcomingBanlistSchema = z.object({
+  effectiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+  changesByName: z.record(z.string().min(1), BanlistStatusSchema),
+});
+
+export const UpcomingBanlistsSchema = z.object({
+  tcg: UpcomingBanlistSchema.optional(),
+  ocg: UpcomingBanlistSchema.optional(),
+});
+
 const FrameTypeSchema = z.enum([
   'normal',
   'effect',
