@@ -1,4 +1,5 @@
 import { isExtraDeckFrame, type Card, type FrameType } from './card.js';
+import type { ProbabilityGroup } from './probability/groups.js';
 import { err, ok, type Result } from './result.js';
 
 export type DeckZone = 'main' | 'extra' | 'side';
@@ -17,6 +18,7 @@ export interface Deck extends DeckLists {
   format: DeckFormat;
   createdAt: string;
   updatedAt: string;
+  probabilityGroups?: ProbabilityGroup[];
 }
 
 export interface DeckTypeBreakdown {

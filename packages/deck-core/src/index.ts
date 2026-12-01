@@ -66,6 +66,30 @@ export {
   type UpcomingBanlists,
 } from './manifest.js';
 export {
+  computeCombinedProbability,
+  DEFAULT_MONTE_CARLO_ITERATIONS,
+  estimateDpStateCount,
+  MAX_EXACT_DP_STATES,
+  MAX_EXACT_GROUPS,
+  simulateBatchHands,
+  type BatchSimulationResult,
+  type CombinedProbabilityResult,
+  type ComputeProbabilityOptions,
+  type GroupProbability,
+  type HistogramBucket,
+  type ProbabilityGroup,
+} from './probability/groups.js';
+export {
+  drawHand,
+  drawNextCard,
+  getDrawCount,
+  redrawHand,
+  type HandState,
+  type TurnOrder,
+} from './probability/hand.js';
+export { atLeast, choose, hypergeometric, logChoose } from './probability/hypergeometric.js';
+export { createMulberry32, normalizeSeed, type Prng } from './probability/prng.js';
+export {
   err,
   isErr,
   isOk,
