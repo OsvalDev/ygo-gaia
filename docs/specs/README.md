@@ -9,7 +9,7 @@
 | 005 | [Deck validation and banlists](005-deck-validation-and-banlists/spec.md) | Accepted    | M2        |
 | 006 | [Deck import/export](006-deck-import-export/spec.md)                     | Accepted    | M2        |
 | 007 | [Test hand and probabilities](007-test-hand-and-probabilities/spec.md)   | Implemented | M3        |
-| 008 | [Sandbox board](008-sandbox-board/spec.md)                               | Idea        | M4        |
+| 008 | [Sandbox board](008-sandbox-board/spec.md)                               | Implemented | M4        |
 | 009 | [Engine solo mode](009-engine-solo-mode/spec.md)                         | Idea        | M5        |
 | 010 | [AI opponent](010-ai-opponent/spec.md)                                   | Idea        | M6        |
 

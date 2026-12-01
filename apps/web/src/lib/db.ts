@@ -1,4 +1,4 @@
-import type { Card, CardManifest, Deck } from '@ygo-gaia/deck-core';
+import type { Card, CardManifest, Deck, SandboxRecord } from '@ygo-gaia/deck-core';
 import Dexie, { type EntityTable } from 'dexie';
 
 export interface CatalogMetaRecord {
@@ -11,6 +11,7 @@ export class YgoGaiaDb extends Dexie {
   cards!: EntityTable<Card, 'id'>;
   meta!: EntityTable<CatalogMetaRecord, 'key'>;
   decks!: EntityTable<Deck, 'id'>;
+  sandboxRecords!: EntityTable<SandboxRecord, 'id'>;
 
   constructor(name = 'ygo-gaia') {
     super(name);
@@ -27,6 +28,12 @@ export class YgoGaiaDb extends Dexie {
       cards: 'id, name, frameType',
       meta: 'key',
       decks: 'id, name, format, updatedAt',
+    });
+    this.version(4).stores({
+      cards: 'id, name, frameType',
+      meta: 'key',
+      decks: 'id, name, format, updatedAt',
+      sandboxRecords: 'id, deckId, kind, updatedAt',
     });
   }
 }
