@@ -1,4 +1,4 @@
-import type { Card, CardManifest } from '@ygo-gaia/deck-core';
+import type { Card, CardManifest, Deck } from '@ygo-gaia/deck-core';
 import Dexie, { type EntityTable } from 'dexie';
 
 export interface CatalogMetaRecord {
@@ -10,12 +10,18 @@ export interface CatalogMetaRecord {
 export class YgoGaiaDb extends Dexie {
   cards!: EntityTable<Card, 'id'>;
   meta!: EntityTable<CatalogMetaRecord, 'key'>;
+  decks!: EntityTable<Deck, 'id'>;
 
   constructor(name = 'ygo-gaia') {
     super(name);
     this.version(1).stores({
       cards: 'id, name, frameType',
       meta: 'key',
+    });
+    this.version(2).stores({
+      cards: 'id, name, frameType',
+      meta: 'key',
+      decks: 'id, name, format, updatedAt',
     });
   }
 }
@@ -26,8 +32,16 @@ export function createYgoGaiaDb(name: string): YgoGaiaDb {
   return new YgoGaiaDb(name);
 }
 
+/** Clears only cached catalog tables (`cards` and `meta`) so user decks are never lost. */
 export async function resetLocalCatalogDb(database: YgoGaiaDb = db): Promise<void> {
-  database.close();
-  await Dexie.delete(database.name);
-  await database.open();
+  try {
+    await database.transaction('rw', database.cards, database.meta, async () => {
+      await database.cards.clear();
+      await database.meta.clear();
+    });
+  } catch {
+    database.close();
+    await Dexie.delete(database.name);
+    await database.open();
+  }
 }

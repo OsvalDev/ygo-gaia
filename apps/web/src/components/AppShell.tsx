@@ -33,6 +33,11 @@ export function AppShell({ children }: AppShellProps) {
                   Cards
                 </Link>
               </li>
+              <li>
+                <Link to="/deck" className="hover:underline">
+                  Deck Editor
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>
