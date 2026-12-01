@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { createEmptyDeck } from '@ygo-gaia/deck-core';
+import { createEmptyDeck, createSandboxState, type SandboxSnapshot } from '@ygo-gaia/deck-core';
 import { describe, expect, it } from 'vitest';
 
 import { createYgoGaiaDb, resetLocalCatalogDb } from './db.js';
@@ -27,6 +27,22 @@ describe('YgoGaiaDb v2', () => {
 
     expect(await database.meta.get('manifest')).toBeUndefined();
     expect(await database.decks.get('deck-1')).toEqual(deck);
+    database.close();
+  });
+
+  it('stores and retrieves sandboxRecords in v4 without affecting decks', async () => {
+    const database = createYgoGaiaDb(`ygo-gaia-v4-${String(Date.now())}`);
+    const snapshot: SandboxSnapshot = {
+      id: 'snap-1',
+      deckId: 'deck-1',
+      kind: 'snapshot',
+      name: 'Opening board',
+      state: createSandboxState({ id: 'deck-1', main: [101], extra: [] }, { seed: 7 }),
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    };
+    await database.sandboxRecords.put(snapshot);
+    expect(await database.sandboxRecords.get('snap-1')).toEqual(snapshot);
     database.close();
   });
 });

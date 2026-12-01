@@ -52,6 +52,11 @@ const TestHandPanel = lazy(async () => {
   return { default: mod.TestHandPanel };
 });
 
+const SandboxPanel = lazy(async () => {
+  const mod = await import('../sandbox/index.js');
+  return { default: mod.SandboxPanel };
+});
+
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -87,6 +92,7 @@ function useIsDesktop(): boolean {
 
 /** Lazy-loaded Deck Editor page with Main/Extra/Side zones, validation, and import/export. */
 export function DeckEditorPage() {
+  const [activeTab, setActiveTab] = useState<'deck' | 'search' | 'test-hand' | 'sandbox'>('deck');
   const cards = useCardSearchStore((s) => s.cards);
   const manifest = useCardSearchStore((s) => s.manifest);
   const catalogStatus = useCardSearchStore((s) => s.catalogStatus);
@@ -232,6 +238,9 @@ export function DeckEditorPage() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (activeTab === 'sandbox') {
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) {
@@ -255,7 +264,7 @@ export function DeckEditorPage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [redo, undo]);
+  }, [activeTab, redo, undo]);
 
   const cardIndex = useMemo(() => {
     const map = new Map<number, Card>();
@@ -495,6 +504,22 @@ export function DeckEditorPage() {
       </p>
     );
 
+  const sandboxContent =
+    activeDeck !== null ? (
+      <Suspense fallback={<p role="status">Loading sandbox…</p>}>
+        <SandboxPanel
+          key={activeDeck.id}
+          deck={activeDeck}
+          cardIndex={cardIndex}
+          onAnnounce={announce}
+        />
+      </Suspense>
+    ) : (
+      <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-6 text-center text-sm text-[var(--text-muted)]">
+        Create or load a deck above to launch the Sandbox board.
+      </p>
+    );
+
   return (
     <div
       onDragOver={(event) => {
@@ -556,59 +581,91 @@ export function DeckEditorPage() {
         }}
       />
 
-      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        {isDesktop ? (
-          <Tabs.Root defaultValue="deck">
-            <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
-              <Tabs.Trigger
-                value="deck"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Deck
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="test-hand"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Test Hand
-              </Tabs.Trigger>
-            </Tabs.List>
-            <Tabs.Content value="deck">
+      {isDesktop ? (
+        <Tabs.Root
+          value={activeTab === 'search' ? 'deck' : activeTab}
+          onValueChange={(value) => {
+            setActiveTab(value as 'deck' | 'test-hand' | 'sandbox');
+          }}
+        >
+          <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
+            <Tabs.Trigger
+              value="deck"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Deck
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="test-hand"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Test Hand
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="sandbox"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Sandbox
+            </Tabs.Trigger>
+          </Tabs.List>
+          <Tabs.Content value="deck">
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                 {editorZones}
                 {searchPanel}
               </div>
-            </Tabs.Content>
-            <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
-          </Tabs.Root>
-        ) : (
-          <Tabs.Root defaultValue="deck">
-            <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
-              <Tabs.Trigger
-                value="deck"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Deck
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="search"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Card Search
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="test-hand"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Test Hand
-              </Tabs.Trigger>
-            </Tabs.List>
-            <Tabs.Content value="deck">{editorZones}</Tabs.Content>
-            <Tabs.Content value="search">{searchPanel}</Tabs.Content>
-            <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
-          </Tabs.Root>
-        )}
-      </DndContext>
+            </DndContext>
+          </Tabs.Content>
+          <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
+          <Tabs.Content value="sandbox">{sandboxContent}</Tabs.Content>
+        </Tabs.Root>
+      ) : (
+        <Tabs.Root
+          value={activeTab}
+          onValueChange={(value) => {
+            setActiveTab(value as 'deck' | 'search' | 'test-hand' | 'sandbox');
+          }}
+        >
+          <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
+            <Tabs.Trigger
+              value="deck"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Deck
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="search"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Card Search
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="test-hand"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Test Hand
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="sandbox"
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+            >
+              Sandbox
+            </Tabs.Trigger>
+          </Tabs.List>
+          <Tabs.Content value="deck">
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+              {editorZones}
+            </DndContext>
+          </Tabs.Content>
+          <Tabs.Content value="search">
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+              {searchPanel}
+            </DndContext>
+          </Tabs.Content>
+          <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
+          <Tabs.Content value="sandbox">{sandboxContent}</Tabs.Content>
+        </Tabs.Root>
+      )}
 
       <ImportExportDialog
         key={`${String(importOpen)}-${importSeedName}`}
