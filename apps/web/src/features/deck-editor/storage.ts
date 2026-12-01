@@ -1,4 +1,11 @@
-import { err, ok, type Deck, type DeckBackupPayload, type Result } from '@ygo-gaia/deck-core';
+import {
+  err,
+  ok,
+  type Deck,
+  type DeckBackupPayload,
+  type ProbabilityGroup,
+  type Result,
+} from '@ygo-gaia/deck-core';
 
 import { db, type YgoGaiaDb } from '../../lib/db.js';
 
@@ -82,6 +89,29 @@ function isPasscodeArray(value: unknown): value is number[] {
   );
 }
 
+function isValidProbabilityGroup(value: unknown): value is ProbabilityGroup {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const g = value as Record<string, unknown>;
+  return (
+    typeof g['id'] === 'string' &&
+    g['id'].length > 0 &&
+    typeof g['name'] === 'string' &&
+    typeof g['minCount'] === 'number' &&
+    Number.isInteger(g['minCount']) &&
+    g['minCount'] >= 0 &&
+    isPasscodeArray(g['cardIds'])
+  );
+}
+
+function isValidProbabilityGroups(value: unknown): value is ProbabilityGroup[] | undefined {
+  if (value === undefined) {
+    return true;
+  }
+  return Array.isArray(value) && value.every(isValidProbabilityGroup);
+}
+
 function isValidDeckRecord(value: unknown): value is Deck {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -97,7 +127,8 @@ function isValidDeckRecord(value: unknown): value is Deck {
     typeof d['updatedAt'] === 'string' &&
     isPasscodeArray(d['main']) &&
     isPasscodeArray(d['extra']) &&
-    isPasscodeArray(d['side'])
+    isPasscodeArray(d['side']) &&
+    isValidProbabilityGroups(d['probabilityGroups'])
   );
 }
 
@@ -134,6 +165,16 @@ export function parseDecksBackup(raw: string): Result<Deck[], string> {
       main: [...item.main],
       extra: [...item.extra],
       side: [...item.side],
+      ...(item.probabilityGroups !== undefined
+        ? {
+            probabilityGroups: item.probabilityGroups.map((g) => ({
+              id: g.id,
+              name: g.name,
+              minCount: g.minCount,
+              cardIds: [...g.cardIds],
+            })),
+          }
+        : {}),
     });
   }
 

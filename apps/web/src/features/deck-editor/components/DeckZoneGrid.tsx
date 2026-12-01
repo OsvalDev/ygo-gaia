@@ -3,7 +3,7 @@ import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sort
 import { CSS } from '@dnd-kit/utilities';
 import type { Card, DeckFormat, DeckZone } from '@ygo-gaia/deck-core';
 
-import { BanlistBadge } from '../../../components/BanlistBadge.js';
+import { CardTileVisual } from '../../../components/CardTile.js';
 import { resolveAssetUrl } from '../../card-search/index.js';
 
 export function makeZoneItemId(zone: DeckZone, index: number, cardId: number): string {
@@ -88,26 +88,17 @@ function SortableDeckCard({
         aria-label={`${label} in ${zone} slot ${String(index + 1)}`}
         className="relative cursor-grab active:cursor-grabbing"
       >
-        {card?.image.small !== null && card?.image.small !== undefined ? (
-          <img
-            src={resolveAssetUrl(card.image.small)}
-            alt={label}
-            loading="lazy"
-            className="aspect-[59/86] w-full rounded object-cover"
-          />
-        ) : (
-          <div className="flex aspect-[59/86] w-full items-center justify-center rounded border border-dashed border-[var(--border)] p-1 text-center text-[10px] text-[var(--text-muted)]">
-            {label}
-          </div>
-        )}
-
-        {card !== undefined ? (
-          <BanlistBadge status={card.banlist[format]} className="absolute top-1 left-1" />
-        ) : (
-          <span className="absolute top-1 left-1 rounded bg-amber-600 px-1 text-[10px] font-bold text-white">
-            ?
-          </span>
-        )}
+        <CardTileVisual
+          cardId={cardId}
+          card={card}
+          format={format}
+          imageUrl={
+            card?.image.small !== null && card?.image.small !== undefined
+              ? resolveAssetUrl(card.image.small)
+              : null
+          }
+          showTitle={false}
+        />
       </div>
 
       <p className="mt-1 truncate text-[10px] font-medium" title={label}>

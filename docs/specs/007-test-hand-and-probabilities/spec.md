@@ -1,9 +1,9 @@
 # Spec 007: Test hand and probabilities
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-01
 - **Milestone:** M3
 
 ## Summary
@@ -34,9 +34,9 @@ Opening-hand consistency is the most requested theorycrafting tool and needs no 
 
 - **FR-001:** `hypergeometric(N, K, n, k)` and `atLeast(N, K, n, k)` in `deck-core`, numerically stable (use log-factorials or BigInt-free iterative products).
 - **FR-002:** Seeded PRNG (e.g. mulberry32) for hand draws, injectable in tests.
-- **FR-003:** Hand view: shows cards, supports "going first" and "going second", mulligan-free redraw, and draw-next-card.
-- **FR-004:** Group definition: the user tags cards in the deck into named groups (a card may belong to multiple overlapping groups) with a required minimum count per group.
-- **FR-005:** Probability panel with per-group and combined results, supporting overlapping groups via disjoint-subset partitioning + exact DP/multivariate hypergeometric when feasible, or Monte Carlo with 100,000 iterations otherwise (flagged "approximate").
+- **FR-003:** Hand view: integrated as a lazy-loaded tab/panel inside Deck Editor (`/deck`), showing cards with the shared card component, supporting a synchronized "Going 1st" (`n = 5`) / "Going 2nd" (`n = 6`) toggle (which also controls `n` in probability calculations), mulligan-free redraw, and draw-next-card.
+- **FR-004:** Group definition: the user tags cards in the Main Deck into named groups (a card may belong to multiple overlapping groups) with a required minimum count per group. Groups are persisted per deck in IndexedDB (Dexie `version(3)`) and included in JSON backups (backwards-compatible with M2 decks/backups where the field is absent).
+- **FR-005:** Probability panel with per-group and combined results (using the synchronized Going 1st / Going 2nd `n`), supporting overlapping groups via disjoint-subset partitioning + exact DP/multivariate hypergeometric automatically up to 6 groups and ≤ 50,000 DP states, or Monte Carlo with 100,000 iterations in a Web Worker with a progress indicator above that threshold (flagged `"approximate"`).
 - **FR-006:** Optional batch simulation of a configurable number of hands with a histogram.
 
 ## Non-functional requirements
@@ -54,8 +54,9 @@ Opening-hand consistency is the most requested theorycrafting tool and needs no 
 
 ## UX notes
 
-- Show hands with the same card component as the editor; keep the visual style consistent.
+- Lives as a lazy-loaded tab/panel inside the Deck Editor (`/deck`) rather than a separate top-level route.
+- Show hands with the same shared card component as the editor; keep the visual style consistent.
 
 ## Open questions
 
-- Should probabilities account for the draw phase (going first has no draw)?
+- ~~Should probabilities account for the draw phase (going first has no draw)?~~ **Resolved (2026-12-01):** Yes — a single synchronized Going 1st (`n = 5`) / Going 2nd (`n = 6`) toggle controls both the drawn hand size and `n` in probability calculations.
