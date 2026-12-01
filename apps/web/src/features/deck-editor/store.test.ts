@@ -68,6 +68,11 @@ describe('useDeckEditorStore', () => {
     await useDeckEditorStore.getState().redo(db);
     expect(useDeckEditorStore.getState().getActiveDeck()?.main).toEqual([89631139]);
 
+    await useDeckEditorStore
+      .getState()
+      .setProbabilityGroups([{ id: 'g1', name: 'Starters', minCount: 1, cardIds: [89631139] }], db);
+    expect(useDeckEditorStore.getState().getActiveDeck()?.probabilityGroups).toHaveLength(1);
+
     await useDeckEditorStore.getState().deleteDeck(created.id, db);
     expect(useDeckEditorStore.getState().decks).toHaveLength(0);
     await useDeckEditorStore.getState().undoDeleteDeck(db);

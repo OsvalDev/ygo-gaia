@@ -17,7 +17,16 @@ import {
   type Card,
   type DeckZone,
 } from '@ygo-gaia/deck-core';
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from 'react';
 
 import { formatCodecError } from '../../lib/messages.js';
 import {
@@ -37,6 +46,11 @@ import { ImportExportDialog } from './components/ImportExportDialog.js';
 import { ValidationPanel } from './components/ValidationPanel.js';
 import { exportDecksBackup } from './storage.js';
 import { useDeckEditorStore } from './store.js';
+
+const TestHandPanel = lazy(async () => {
+  const mod = await import('../test-hand/index.js');
+  return { default: mod.TestHandPanel };
+});
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -107,6 +121,7 @@ export function DeckEditorPage() {
   const restoreBackup = useDeckEditorStore((s) => s.restoreBackup);
   const applyImportedDeck = useDeckEditorStore((s) => s.applyImportedDeck);
   const setHighlightedCardIds = useDeckEditorStore((s) => s.setHighlightedCardIds);
+  const setProbabilityGroups = useDeckEditorStore((s) => s.setProbabilityGroups);
   const announce = useDeckEditorStore((s) => s.announce);
 
   const [query, setQuery] = useState('');
@@ -463,6 +478,23 @@ export function DeckEditorPage() {
     />
   );
 
+  const testHandContent =
+    activeDeck !== null ? (
+      <Suspense fallback={<p role="status">Loading test hand…</p>}>
+        <TestHandPanel
+          key={activeDeck.id}
+          deck={activeDeck}
+          cardIndex={cardIndex}
+          onUpdateGroups={setProbabilityGroups}
+          onAnnounce={announce}
+        />
+      </Suspense>
+    ) : (
+      <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-6 text-center text-sm text-[var(--text-muted)]">
+        Create or load a deck above to test opening hands and probabilities.
+      </p>
+    );
+
   return (
     <div
       onDragOver={(event) => {
@@ -526,10 +558,29 @@ export function DeckEditorPage() {
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         {isDesktop ? (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-            {editorZones}
-            {searchPanel}
-          </div>
+          <Tabs.Root defaultValue="deck">
+            <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
+              <Tabs.Trigger
+                value="deck"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+              >
+                Deck
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="test-hand"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+              >
+                Test Hand
+              </Tabs.Trigger>
+            </Tabs.List>
+            <Tabs.Content value="deck">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+                {editorZones}
+                {searchPanel}
+              </div>
+            </Tabs.Content>
+            <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
+          </Tabs.Root>
         ) : (
           <Tabs.Root defaultValue="deck">
             <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
@@ -545,9 +596,16 @@ export function DeckEditorPage() {
               >
                 Card Search
               </Tabs.Trigger>
+              <Tabs.Trigger
+                value="test-hand"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+              >
+                Test Hand
+              </Tabs.Trigger>
             </Tabs.List>
             <Tabs.Content value="deck">{editorZones}</Tabs.Content>
             <Tabs.Content value="search">{searchPanel}</Tabs.Content>
+            <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
           </Tabs.Root>
         )}
       </DndContext>

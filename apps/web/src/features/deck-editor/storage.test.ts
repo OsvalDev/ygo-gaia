@@ -45,10 +45,30 @@ describe('deck storage & JSON backup', () => {
       main: [89631139, 89631139],
       extra: [23995346],
       side: [14558127],
+      probabilityGroups: [{ id: 'g1', name: 'Starters', minCount: 1, cardIds: [89631139] }],
     };
     const json = exportDecksBackup([deck]);
     const parsed = parseDecksBackup(json);
     expect(isOk(parsed) && parsed.value).toEqual([deck]);
+
+    // Backwards compatibility: M2 backups without probabilityGroups still parse cleanly
+    const legacyBackup = JSON.stringify({
+      version: 1,
+      exportedAt: '2026-11-30T00:00:00Z',
+      decks: [
+        {
+          id: 'm2',
+          name: 'Legacy M2',
+          format: 'tcg',
+          createdAt: '2026-11-30T00:00:00Z',
+          updatedAt: '2026-11-30T00:00:00Z',
+          main: [89631139],
+          extra: [],
+          side: [],
+        },
+      ],
+    });
+    expect(isOk(parseDecksBackup(legacyBackup))).toBe(true);
 
     expect(isErr(parseDecksBackup('not-json'))).toBe(true);
     expect(isErr(parseDecksBackup(JSON.stringify({ version: 2, decks: [] })))).toBe(true);

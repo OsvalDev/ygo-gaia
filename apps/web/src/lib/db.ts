@@ -23,6 +23,11 @@ export class YgoGaiaDb extends Dexie {
       meta: 'key',
       decks: 'id, name, format, updatedAt',
     });
+    this.version(3).stores({
+      cards: 'id, name, frameType',
+      meta: 'key',
+      decks: 'id, name, format, updatedAt',
+    });
   }
 }
 

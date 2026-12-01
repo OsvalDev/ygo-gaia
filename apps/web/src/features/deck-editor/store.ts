@@ -17,6 +17,7 @@ import {
   type DeckLists,
   type DeckSortBy,
   type DeckZone,
+  type ProbabilityGroup,
   type UndoHistory,
 } from '@ygo-gaia/deck-core';
 import { create } from 'zustand';
@@ -91,6 +92,7 @@ export interface DeckEditorState {
     database?: YgoGaiaDb,
   ) => Promise<void>;
   setHighlightedCardIds: (cardIds: number[]) => void;
+  setProbabilityGroups: (groups: ProbabilityGroup[], database?: YgoGaiaDb) => Promise<void>;
   announce: (message: string) => void;
 }
 
@@ -255,6 +257,14 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         main: [...source.main],
         extra: [...source.extra],
         side: [...source.side],
+        ...(source.probabilityGroups !== undefined
+          ? {
+              probabilityGroups: source.probabilityGroups.map((g) => ({
+                ...g,
+                cardIds: [...g.cardIds],
+              })),
+            }
+          : {}),
       };
       set((state) => ({
         decks: [copy, ...state.decks],
@@ -527,6 +537,28 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
 
     setHighlightedCardIds: (cardIds) => {
       set({ highlightedCardIds: cardIds });
+    },
+
+    setProbabilityGroups: async (groups, database) => {
+      const active = get().getActiveDeck();
+      if (active === null) {
+        return;
+      }
+      const nextDeck: Deck = {
+        ...active,
+        updatedAt: new Date().toISOString(),
+        probabilityGroups: groups.map((g) => ({
+          id: g.id,
+          name: g.name,
+          minCount: g.minCount,
+          cardIds: [...g.cardIds],
+        })),
+      };
+      await applyDeckEdit(
+        nextDeck,
+        `Updated probability groups (${String(groups.length)}).`,
+        database,
+      );
     },
 
     announce: (message) => {
