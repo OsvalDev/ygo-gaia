@@ -1,4 +1,14 @@
-import type { Card } from './card.js';
+import type { BanlistStatus, Card } from './card.js';
+
+export interface UpcomingBanlist {
+  effectiveDate: string;
+  changesByName: Record<string, BanlistStatus>;
+}
+
+export interface UpcomingBanlists {
+  tcg?: UpcomingBanlist;
+  ocg?: UpcomingBanlist;
+}
 
 export interface CardManifest {
   version: string;
@@ -11,12 +21,14 @@ export interface CardManifest {
     babelCdbSha: string;
     lfListsSha: string;
   };
+  upcomingBanlist?: UpcomingBanlists;
 }
 
 export interface CardsPayload {
   version: string;
   generatedAt: string;
   cards: Card[];
+  upcomingBanlist?: UpcomingBanlists;
 }
 
 export interface ImagesIndex {
