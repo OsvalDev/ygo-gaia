@@ -1,6 +1,6 @@
 # Spec 004: Deck editor
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
 - **Last updated:** 2026-11-30

@@ -1,6 +1,6 @@
 # Spec 005: Deck validation and banlists
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
 - **Last updated:** 2026-11-30
@@ -29,6 +29,7 @@ Newcomers and competitive players both need to know why a deck is illegal and ho
 - **AC-2.3:** Given card Y whose text states it is "always treated as" card X (different printed name, even if BabelCDB sets `alias`), when validated, then card Y is counted independently by its own printed name for both the 3-copy limit and banlist status.
 - **AC-3.1:** Given a Forbidden card, when validated, then a `forbidden` error is produced; given a Limited card with 2 copies or a Semi-Limited card with 3, then a `limit-exceeded` error with the allowed number.
 - **AC-3.2:** Given a card whose `formatLegality` (`ot`) does not allow the selected format (e.g. an OCG-only or prerelease card in TCG format), when validated, then a `format-illegal` error is produced.
+- **AC-3.3:** Given an upcoming banlist update exists for the selected format (a future-dated list in LFLists) and a card in the deck changes banlist status in that update, when validated, then a `banlist-upcoming-change` warning (not an error) is produced with the current status, upcoming status, and effective date; when no upcoming update exists, no such warning is produced.
 - **AC-4.1:** Given a card of the wrong zone type (e.g. a Fusion monster in Main), when validated, then a `wrong-zone` error is produced; given a Token or unplayable card, then an `unplayable-card` error is produced.
 - **AC-5.1:** Given a valid deck, when validated, then the result is `valid: true` with no errors.
 - **AC-6.1:** Given any error, when displayed, then the UI shows a human-readable message and focusing the error highlights the offending cards.
@@ -40,6 +41,7 @@ Newcomers and competitive players both need to know why a deck is illegal and ho
 - **FR-003:** Unknown passcodes produce an `unknown-card` warning, not an error. Tokens (`isToken: true`) produce an `unplayable-card` error.
 - **FR-004:** Messages are produced from i18n keys, not hard-coded strings in the core.
 - **FR-005:** The UI shows a validity badge and an issue list; screen readers get the summary through a live region.
+- **FR-006:** Extend `card-data` LFLists parsing and `FormatRules` to detect and expose an optional future-dated upcoming banlist section (effective date + status overrides) per format when present upstream. `validateDeck` emits a `banlist-upcoming-change` warning for any deck card whose status changes in that upcoming list without marking the deck invalid.
 
 ## Non-functional requirements
 
@@ -61,4 +63,4 @@ Newcomers and competitive players both need to know why a deck is illegal and ho
 
 ## Open questions
 
-- Show warnings for cards whose banlist status changes in the next update?
+- None (resolved: upcoming banlist changes emit a `banlist-upcoming-change` warning when future-dated LFLists data is present).
