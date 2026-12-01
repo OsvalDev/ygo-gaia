@@ -3,7 +3,11 @@ import { resolve } from 'node:path';
 
 import { isErr, type ImagesIndex } from '@ygo-gaia/deck-core';
 
-import { parseLfList, resolveBanlistForCards } from './banlist/parser.js';
+import {
+  parseLfListWithUpcoming,
+  resolveBanlistForCards,
+  resolveUpcomingBanlist,
+} from './banlist/parser.js';
 import { normalizeRawCard, type RawCdbRow } from './cdb/decode.js';
 import { readCdbFiles } from './cdb/reader.js';
 import { processMissingImages, type ProcessedCardImages } from './images/processor.js';
@@ -106,11 +110,18 @@ async function run(): Promise<void> {
       .map(normalizeRawCard)
       .filter((c): c is NonNullable<typeof c> => c !== null);
 
-    const banlists = resolveBanlistForCards(
-      cdbCards,
-      parseLfList(tcgLfListContent),
-      parseLfList(ocgLfListContent),
-    );
+    const tcgParsed = parseLfListWithUpcoming(tcgLfListContent);
+    const ocgParsed = parseLfListWithUpcoming(ocgLfListContent);
+    const banlists = resolveBanlistForCards(cdbCards, tcgParsed.active, ocgParsed.active);
+    const upcomingTcg = resolveUpcomingBanlist(cdbCards, tcgParsed.active, tcgParsed.upcoming);
+    const upcomingOcg = resolveUpcomingBanlist(cdbCards, ocgParsed.active, ocgParsed.upcoming);
+    const upcomingBanlist =
+      upcomingTcg !== undefined || upcomingOcg !== undefined
+        ? {
+            ...(upcomingTcg !== undefined ? { tcg: upcomingTcg } : {}),
+            ...(upcomingOcg !== undefined ? { ocg: upcomingOcg } : {}),
+          }
+        : undefined;
 
     const storage = options.dryRun ? null : createS3R2Storage(readR2ConfigFromEnv());
     const existingIndex: ImagesIndex =
@@ -167,6 +178,7 @@ async function run(): Promise<void> {
       babelCdbSha,
       lfListsSha,
       generatedAt,
+      ...(upcomingBanlist !== undefined ? { upcomingBanlist } : {}),
     });
 
     if (options.outDir !== undefined) {

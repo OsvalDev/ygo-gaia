@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { formatCardStat, type Card } from '@ygo-gaia/deck-core';
 import { useEffect, useRef, useState } from 'react';
 
+import { BanlistBadge } from '../../../components/BanlistBadge.js';
 import { resolveAssetUrl } from '../loader.js';
 
 export interface CardDetailDialogProps {
@@ -71,7 +72,10 @@ export function CardDetailDialog({ card, onClose, onReturnFocus }: CardDetailDia
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <Dialog.Title className="text-xl font-bold">{card.name}</Dialog.Title>
+                  <div className="flex items-center gap-2">
+                    <Dialog.Title className="text-xl font-bold">{card.name}</Dialog.Title>
+                    <BanlistBadge status={card.banlist.tcg} />
+                  </div>
                   <Dialog.Description className="mt-1 text-xs text-[var(--text-muted)]">
                     {card.typeFlags.join(' / ')} · Frame: {card.frameType} · Passcode:{' '}
                     {String(card.id)}

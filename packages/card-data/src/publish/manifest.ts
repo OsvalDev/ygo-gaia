@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 
-import type { Card, CardManifest, CardsPayload } from '@ygo-gaia/deck-core';
+import type { Card, CardManifest, CardsPayload, UpcomingBanlists } from '@ygo-gaia/deck-core';
 
 export interface BuildManifestOptions {
   cards: ReadonlyArray<Card>;
   babelCdbSha: string;
   lfListsSha: string;
   generatedAt?: string;
+  upcomingBanlist?: UpcomingBanlists;
 }
 
 export interface BuiltCardsBundle {
@@ -24,10 +25,15 @@ export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundl
   const datePrefix = generatedAt.slice(0, 10);
   const version = `${datePrefix}-${sha256.slice(0, 8)}`;
 
+  const hasUpcoming =
+    options.upcomingBanlist !== undefined &&
+    (options.upcomingBanlist.tcg !== undefined || options.upcomingBanlist.ocg !== undefined);
+
   const payload: CardsPayload = {
     version,
     generatedAt,
     cards: sortedCards,
+    ...(hasUpcoming ? { upcomingBanlist: options.upcomingBanlist } : {}),
   };
 
   const manifest: CardManifest = {
@@ -41,6 +47,7 @@ export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundl
       babelCdbSha: options.babelCdbSha,
       lfListsSha: options.lfListsSha,
     },
+    ...(hasUpcoming ? { upcomingBanlist: options.upcomingBanlist } : {}),
   };
 
   return {

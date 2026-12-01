@@ -1,6 +1,6 @@
 # Spec 006: Deck import and export
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
 - **Last updated:** 2026-11-30
@@ -60,4 +60,4 @@ Compatibility with EDOPro, YGO Omega and Dueling Nexus lets players bring their 
 
 ## Open questions
 
-- Support importing plain text lists by card name (fuzzy matching)?
+- None (resolved: plain-text card-name import remains out of scope for M2).

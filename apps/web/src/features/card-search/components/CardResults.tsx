@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { formatCardStat, type Card } from '@ygo-gaia/deck-core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
+import { BanlistBadge } from '../../../components/BanlistBadge.js';
 import { resolveAssetUrl } from '../loader.js';
 import { useCardSearchStore } from '../store.js';
 
@@ -62,6 +63,7 @@ export function CardResults({ cards, onResetStorage, onCardButtonRef }: CardResu
   const storageCorrupted = useCardSearchStore((state) => state.storageCorrupted);
   const errorMessage = useCardSearchStore((state) => state.errorMessage);
   const viewMode = useCardSearchStore((state) => state.filters.viewMode);
+  const format = useCardSearchStore((state) => state.filters.format);
   const selectCard = useCardSearchStore((state) => state.selectCard);
   const resetFilters = useCardSearchStore((state) => state.resetFilters);
 
@@ -296,7 +298,10 @@ export function CardResults({ cards, onResetStorage, onCardButtonRef }: CardResu
                           }}
                           className="flex h-full w-full items-center justify-between rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left text-sm hover:border-[var(--accent)] focus:outline-2 focus:outline-[var(--accent)]"
                         >
-                          <span className="truncate font-medium">{card.name}</span>
+                          <span className="flex items-center gap-2 truncate font-medium">
+                            <BanlistBadge status={card.banlist[format]} />
+                            <span className="truncate">{card.name}</span>
+                          </span>
                           <span className="ml-3 shrink-0 text-xs text-[var(--text-muted)]">
                             {card.frameType} · ATK {formatCardStat(card.atk)} / DEF{' '}
                             {formatCardStat(card.def)}
@@ -323,7 +328,13 @@ export function CardResults({ cards, onResetStorage, onCardButtonRef }: CardResu
                         }}
                         className="flex h-full flex-col rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-left hover:border-[var(--accent)] focus:outline-2 focus:outline-[var(--accent)]"
                       >
-                        <CardThumbnail card={card} />
+                        <div className="relative">
+                          <CardThumbnail card={card} />
+                          <BanlistBadge
+                            status={card.banlist[format]}
+                            className="absolute top-1 left-1"
+                          />
+                        </div>
                         <span className="mt-1.5 line-clamp-2 text-xs font-medium">{card.name}</span>
                       </button>
                     );

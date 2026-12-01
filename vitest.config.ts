@@ -44,6 +44,12 @@ export default defineConfig({
           functions: 90,
           statements: 90,
         },
+        'packages/deck-core/src/validation/**/*.ts': {
+          lines: 95,
+          branches: 95,
+          functions: 95,
+          statements: 95,
+        },
       },
     },
   },
