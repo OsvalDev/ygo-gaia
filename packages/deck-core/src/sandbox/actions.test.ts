@@ -84,6 +84,12 @@ describe('sandbox actions', () => {
     state = applySandboxAction(state, {
       type: 'adjustCounter',
       instanceId: 'main-0',
+      counterName: 'Bushido',
+      delta: 1,
+    });
+    state = applySandboxAction(state, {
+      type: 'adjustCounter',
+      instanceId: 'main-0',
       counterName: 'Spell',
       delta: -2,
     });
@@ -97,7 +103,7 @@ describe('sandbox actions', () => {
     expect(card).not.toBeNull();
     expect(card?.position).toBe('defense');
     expect(card?.orientation).toBe('face-down');
-    expect(card?.counters).toEqual({});
+    expect(card?.counters).toEqual({ Bushido: 1 });
     expect(card?.note).toBe('Negated');
   });
 
