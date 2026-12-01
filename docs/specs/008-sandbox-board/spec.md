@@ -1,6 +1,6 @@
 # Spec 008: Sandbox board
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
 - **Last updated:** 2026-12-01
