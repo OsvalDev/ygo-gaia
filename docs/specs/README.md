@@ -10,7 +10,7 @@
 | 006 | [Deck import/export](006-deck-import-export/spec.md)                     | Accepted    | M2        |
 | 007 | [Test hand and probabilities](007-test-hand-and-probabilities/spec.md)   | Implemented | M3        |
 | 008 | [Sandbox board](008-sandbox-board/spec.md)                               | Implemented | M4        |
-| 009 | [Engine solo mode](009-engine-solo-mode/spec.md)                         | Accepted    | M5        |
+| 009 | [Engine solo mode](009-engine-solo-mode/spec.md)                         | Implemented | M5        |
 | 010 | [AI opponent](010-ai-opponent/spec.md)                                   | Idea        | M6        |
 
 Each spec folder will gain `plan.md` and `tasks.md` once the spec is Accepted. Use the [templates](../templates/spec-template.md).

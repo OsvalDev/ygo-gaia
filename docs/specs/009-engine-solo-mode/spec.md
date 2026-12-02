@@ -1,6 +1,6 @@
 # Spec 009: Engine solo mode
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
 - **Last updated:** 2026-12-01
