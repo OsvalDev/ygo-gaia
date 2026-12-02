@@ -23,9 +23,9 @@ describe('DuelPage & DuelPromptPanel', () => {
     expect(screen.getByRole('link', { name: 'Project Ignis CardScripts' })).toBeInTheDocument();
   });
 
-  it('renders keyboard-accessible idle and chain prompts', () => {
+  it('renders nothing for idle prompts and opens a native dialog modal for decision prompts', () => {
     const calls: unknown[] = [];
-    render(
+    const { rerender } = render(
       <DuelPromptPanel
         cardsById={new Map()}
         onRespond={(c) => calls.push(c)}
@@ -47,7 +47,25 @@ describe('DuelPage & DuelPromptPanel', () => {
       />,
     );
 
-    screen.getByRole('button', { name: /Normal Summon Card #89631139/i }).click();
-    expect(calls).toEqual([{ kind: 'idle', action: 'summon', index: 0 }]);
+    expect(screen.queryByRole('heading', { name: /Legal Actions/i })).not.toBeInTheDocument();
+
+    rerender(
+      <DuelPromptPanel
+        cardsById={new Map()}
+        onRespond={(c) => calls.push(c)}
+        prompt={{
+          kind: 'select_position',
+          player: 0,
+          code: 89631139,
+          positionsMask: 0x05,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: /Choose Position for Card #89631139/i }),
+    ).toBeInTheDocument();
+    screen.getByRole('button', { name: /Face-up Attack/i }).click();
+    expect(calls).toEqual([{ kind: 'select_position', position: 0x01 }]);
   });
 });

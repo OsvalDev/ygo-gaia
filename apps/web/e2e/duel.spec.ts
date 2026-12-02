@@ -45,27 +45,49 @@ test.describe('Engine Solo Duel (/duel)', () => {
     await page.getByRole('button', { name: 'Start Solo Duel' }).click();
 
     await expect(page.getByRole('heading', { name: 'Hand (5)' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Legal Actions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Legal Actions' })).toHaveCount(0);
 
-    // Normal Summon a monster if available, or Activate a Spell
-    const summonBtn = page.getByRole('button', { name: /^Normal Summon /i }).first();
-    if ((await summonBtn.count()) > 0) {
-      await summonBtn.click();
+    // Interact directly with cards in Hand via their on-board popover
+    const handCards = page.locator('section[aria-label="Player Hand"] li > button');
+    const handCount = await handCards.count();
+    let acted = false;
+    for (let i = 0; i < handCount && !acted; i += 1) {
+      await handCards.nth(i).click();
+      const popoverAction = page
+        .locator('section[aria-label="Player Hand"] li div button', {
+          hasText: /^(Normal Summon|Activate)$/i,
+        })
+        .first();
+      if ((await popoverAction.count()) > 0) {
+        await popoverAction.click();
+        acted = true;
+      }
     }
+    await expect(page.getByRole('heading', { name: 'Chain Window' })).toHaveCount(0);
 
-    const activateBtn = page.getByRole('button', { name: /^Activate /i }).first();
-    if ((await activateBtn.count()) > 0) {
-      await activateBtn.click();
-      await expect(page.getByRole('heading', { name: 'Chain Window' })).toHaveCount(0);
-    }
-
-    // Enter Battle Phase and End Turn
+    // Enter Battle Phase from the top HUD
     await page.getByRole('button', { name: 'Enter Battle Phase' }).click();
-    await expect(page.getByRole('heading', { name: 'Battle Phase' })).toBeVisible();
+    await expect(page.getByText(/Battle Phase/i).first()).toBeVisible();
 
-    const attackBtn = page.getByRole('button', { name: /^Attack with /i }).first();
-    if ((await attackBtn.count()) > 0) {
-      await attackBtn.click();
+    // Attack directly from the summoned monster's field popover if present
+    const fieldMonsters = page.locator(
+      'section[aria-label="Player Field"] div[data-card-action-anchor="true"] > button',
+    );
+    const fieldCount = await fieldMonsters.count();
+    for (let i = 0; i < fieldCount; i += 1) {
+      await fieldMonsters.nth(i).click();
+      const atkBtn = page
+        .locator(
+          'section[aria-label="Player Field"] div[data-card-action-anchor="true"] div button',
+          {
+            hasText: /^Attack$/i,
+          },
+        )
+        .first();
+      if ((await atkBtn.count()) > 0) {
+        await atkBtn.click();
+        break;
+      }
     }
 
     await page.getByRole('button', { name: 'End Turn' }).click();

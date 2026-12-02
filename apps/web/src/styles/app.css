@@ -59,3 +59,14 @@ body {
     'Segoe UI',
     sans-serif;
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(2 6 23 / 0.72);
+  backdrop-filter: blur(2px);
+}

@@ -41,9 +41,9 @@ export function CardPreviewSidebar({
   return (
     <aside
       aria-label="Card Preview and Duel Log"
-      className="flex flex-col gap-2.5 rounded-lg border border-cyan-500/30 bg-[#0b1022] p-2.5 text-slate-100 shadow-lg"
+      className="flex flex-col gap-2 rounded-lg border border-cyan-500/30 bg-[#0b1022] p-2 text-slate-100 shadow-lg lg:h-full lg:min-h-0 lg:overflow-hidden"
     >
-      <div className="mx-auto w-44 sm:w-48 lg:w-full">
+      <div className="mx-auto w-32 shrink-0 lg:w-36">
         {cardCode !== null ? (
           <CardArtwork card={card} code={cardCode} size="large" />
         ) : (
@@ -97,7 +97,7 @@ export function CardPreviewSidebar({
           id="panel-card-info"
           role="tabpanel"
           aria-labelledby="tab-card-info"
-          className="space-y-2 rounded border border-cyan-500/20 bg-[#070b18] p-2.5 text-xs"
+          className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded border border-cyan-500/20 bg-[#070b18] p-2.5 text-xs"
         >
           {card ? (
             <>
@@ -128,7 +128,7 @@ export function CardPreviewSidebar({
           id="panel-duel-log"
           role="tabpanel"
           aria-labelledby="tab-duel-log"
-          className="space-y-2 rounded border border-cyan-500/20 bg-[#070b18] p-2.5 text-xs"
+          className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded border border-cyan-500/20 bg-[#070b18] p-2.5 text-xs"
         >
           <h2 className="text-xs font-semibold tracking-wide text-cyan-200 uppercase">Duel Log</h2>
 
