@@ -152,7 +152,9 @@ export function DuelPage() {
               <span className="font-semibold text-emerald-300">ocgcore-wasm (Lua rules)</span>
             ) : backend === 'scripted' ? (
               <span className="font-semibold text-amber-300">
-                Scripted fallback (basic rules only — run pnpm dev:engine for Lua scripts)
+                {import.meta.env.DEV
+                  ? 'Scripted fallback (basic rules only — run pnpm dev:engine for Lua scripts)'
+                  : 'Scripted fallback (Lua scripts unavailable)'}
               </span>
             ) : (
               'Rules enforced in isolated Web Worker'

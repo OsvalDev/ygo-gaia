@@ -101,9 +101,19 @@ export async function loadCardCatalog(options: LoadCardCatalogOptions): Promise<
     const remoteManifest = (await manifestResponse.json()) as CardManifest;
 
     if (cachedManifest !== null && remoteManifest.sha256 === cachedManifest.sha256) {
+      const engineChanged =
+        JSON.stringify(remoteManifest.engine ?? null) !==
+        JSON.stringify(cachedManifest.engine ?? null);
+      if (engineChanged) {
+        await database.meta.put({
+          key: 'manifest',
+          manifest: remoteManifest,
+          syncedAt: new Date().toISOString(),
+        });
+      }
       options.onData({
         cards: cachedCards,
-        manifest: cachedManifest,
+        manifest: engineChanged ? remoteManifest : cachedManifest,
         source: 'cache',
         isRefreshing: false,
       });
