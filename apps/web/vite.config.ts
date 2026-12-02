@@ -135,6 +135,9 @@ export default defineConfig(({ mode }) => {
       }),
       cloudflareHeadersPlugin(env.VITE_ASSET_ORIGIN ?? ''),
     ],
+    worker: {
+      format: 'es',
+    },
     build: {
       manifest: true,
     },

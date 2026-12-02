@@ -85,7 +85,13 @@ export class DuelWorkerHandler {
 
         this.endpoint.postMessage({ type: 'loading', stage: 'assets' });
         const loader = new EngineAssetLoader({ baseUrl: req.baseUrl ?? '' });
-        const assets = await loader.loadDeckAssets(req.engineManifest, [...req.main, ...req.extra]);
+        const scriptIds = new Set<number>();
+        const aliasById = new Map(req.cardCatalog.map((c) => [c.id, c.alias ?? null] as const));
+        for (const id of [...req.main, ...req.extra]) {
+          const alias = aliasById.get(id);
+          scriptIds.add(alias !== undefined && alias !== null && alias > 0 ? alias : id);
+        }
+        const assets = await loader.loadDeckAssets(req.engineManifest, Array.from(scriptIds));
 
         const hasCoreScripts =
           assets.coreScripts['constant.lua'] !== undefined &&
@@ -107,7 +113,8 @@ export class DuelWorkerHandler {
             loader.mountToEmscriptenFs(mod.FS, assets);
             this.runtime = new OcgCoreWasmRuntime(mod);
             backend = 'wasm';
-          } catch {
+          } catch (wasmError) {
+            console.error('[ygo-gaia/engine] Failed to initialize ocgcore-wasm:', wasmError);
             this.runtime = new ScriptedRulesRuntime();
           }
         } else {
