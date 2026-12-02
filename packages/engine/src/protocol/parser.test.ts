@@ -191,12 +191,12 @@ describe('parseEngineMessages', () => {
           .writeUint32(0);
       }),
       frame(MSG.SELECT_TRIBUTE, (w) => {
-        w.writeUint8(0).writeUint8(0).writeUint8(1).writeUint8(2);
+        w.writeUint8(0).writeUint8(0).writeUint32(1).writeUint32(2);
         w.writeUint32(1)
           .writeUint32(100)
           .writeUint8(0)
           .writeUint8(LOCATION.MZONE)
-          .writeUint8(0)
+          .writeUint32(0)
           .writeUint8(1);
       }),
       frame(MSG.SELECT_PLACE, (w) => w.writeUint8(0).writeUint8(1).writeUint32(0x1f)),
@@ -205,7 +205,7 @@ describe('parseEngineMessages', () => {
       frame(MSG.SELECT_OPTION, (w) =>
         w.writeUint8(0).writeUint8(2).writeUint32(10).writeUint32(0).writeUint32(20).writeUint32(0),
       ),
-      frame(MSG.SELECT_YESNO, (w) => w.writeUint8(0).writeUint32(123)),
+      frame(MSG.SELECT_YESNO, (w) => w.writeUint8(0).writeUint64(123)),
       frame(MSG.SELECT_EFFECTYN, (w) => {
         w.writeUint8(0)
           .writeUint32(55144522)
@@ -213,10 +213,10 @@ describe('parseEngineMessages', () => {
           .writeUint8(LOCATION.SZONE)
           .writeUint32(0)
           .writeUint32(1)
-          .writeUint32(99);
+          .writeUint64(99);
       }),
       frame(MSG.SELECT_SUM, (w) => {
-        w.writeUint8(1).writeUint8(0).writeUint32(8).writeUint8(1).writeUint8(2);
+        w.writeUint8(1).writeUint8(0).writeUint32(8).writeUint32(1).writeUint32(2);
         w.writeUint32(0); // must
         w.writeUint32(1)
           .writeUint32(89631139)
@@ -227,7 +227,7 @@ describe('parseEngineMessages', () => {
           .writeUint32(8);
       }),
       frame(MSG.SELECT_UNSELECT_CARD, (w) => {
-        w.writeUint8(0).writeUint8(1).writeUint8(1).writeUint8(1).writeUint8(2);
+        w.writeUint8(0).writeUint8(1).writeUint8(1).writeUint32(1).writeUint32(2);
         w.writeUint32(1)
           .writeUint32(89631139)
           .writeUint8(0)

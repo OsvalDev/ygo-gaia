@@ -85,7 +85,15 @@ export function encodePlayerResponse(choice: PlayerResponseChoice): number | Uin
       return choice.yes ? 1 : 0;
     case 'select_sum':
       return encodeSelectedIndices(choice.indices);
-    case 'select_unselect_card':
-      return encodeSelectedIndices(choice.index === null ? null : [choice.index]);
+    case 'select_unselect_card': {
+      const writer = new BinaryWriter(choice.index === null ? 4 : 8);
+      if (choice.index === null) {
+        writer.writeInt32(-1);
+      } else {
+        writer.writeInt32(1);
+        writer.writeInt32(choice.index);
+      }
+      return writer.toUint8Array();
+    }
   }
 }

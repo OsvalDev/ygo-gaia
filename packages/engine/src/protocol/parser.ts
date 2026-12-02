@@ -270,8 +270,8 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
     case MSG.SELECT_TRIBUTE: {
       const player = r.readUint8();
       const cancelable = r.readUint8() !== 0;
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const count = r.readUint32();
       const candidates: TributeCandidate[] = [];
       for (let i = 0; i < count; i += 1) {
@@ -279,7 +279,7 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
           code: r.readUint32(),
           controller: r.readUint8(),
           location: r.readUint8(),
-          sequence: r.readUint8(),
+          sequence: r.readUint32(),
           releaseParam: r.readUint8(),
         });
       }
@@ -329,7 +329,7 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
         prompt: {
           kind: 'select_yesno',
           player: r.readUint8(),
-          descriptionId: r.readUint32(),
+          descriptionId: r.readUint64AsNumber(),
         },
       };
     case MSG.SELECT_EFFECTYN:
@@ -340,15 +340,15 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
           player: r.readUint8(),
           code: r.readUint32(),
           location: readLocationRef(r),
-          descriptionId: r.readUint32(),
+          descriptionId: r.readUint64AsNumber(),
         },
       };
     case MSG.SELECT_SUM: {
       const selectMax = r.readUint8() !== 0;
       const player = r.readUint8();
       const targetSum = r.readUint32();
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const mustSelect = readSumCandidates(r);
       const candidates = readSumCandidates(r);
       return {
@@ -369,8 +369,8 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       const player = r.readUint8();
       const finishable = r.readUint8() !== 0;
       const cancelable = r.readUint8() !== 0;
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const selectable = readCardCandidates(r);
       const unselectable = readCardCandidates(r);
       return {

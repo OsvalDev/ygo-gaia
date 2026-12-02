@@ -88,10 +88,6 @@ describe('encodePlayerResponse', () => {
       index: 3,
     }) as Uint8Array;
     const unselectReader = new BinaryReader(unselectPick);
-    expect([
-      unselectReader.readInt32(),
-      unselectReader.readInt32(),
-      unselectReader.readInt32(),
-    ]).toEqual([0, 1, 3]);
+    expect([unselectReader.readInt32(), unselectReader.readInt32()]).toEqual([1, 3]);
   });
 });
