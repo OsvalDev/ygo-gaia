@@ -48,10 +48,13 @@ export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundl
   if (options.engineScripts !== undefined) {
     serializedCoreScripts = JSON.stringify(options.engineScripts.coreScripts);
     const scriptsSha256 = createHash('sha256').update(serializedCoreScripts, 'utf8').digest('hex');
+    const scriptsVersion = options.engineScripts.cardScriptsSha
+      ? options.engineScripts.cardScriptsSha.slice(0, 12)
+      : scriptsSha256.slice(0, 12);
     engine = {
       cdbUrl: `data/cards.${version}.cdb`,
-      scriptsCoreUrl: `scripts/core.${version}.json`,
-      scriptsBaseUrl: `scripts/${version}`,
+      scriptsCoreUrl: `scripts/core.${scriptsVersion}.json`,
+      scriptsBaseUrl: `scripts/${scriptsVersion}`,
       scriptsSha256,
     };
   }

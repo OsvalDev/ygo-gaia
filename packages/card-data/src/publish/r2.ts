@@ -93,14 +93,44 @@ export interface PublishToR2Result {
   manifestKey: string;
 }
 
+async function runWithConcurrency<T>(
+  items: ReadonlyArray<T>,
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  let index = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (index < items.length) {
+        const current = items[index];
+        index += 1;
+        if (current !== undefined) {
+          await worker(current);
+        }
+      }
+    }),
+  );
+}
+
 export async function publishToR2(
   storage: R2Storage,
   input: PublishToR2Input,
 ): Promise<PublishToR2Result> {
   const existingManifest = await storage.getJson<CardManifest>('manifest.json');
   const hasNewImages = input.newImages.size > 0;
+  const catalogChanged = existingManifest?.sha256 !== input.manifest.sha256;
 
-  if (existingManifest?.sha256 === input.manifest.sha256 && !hasNewImages) {
+  const engine = input.manifest.engine;
+  const existingEngine = existingManifest?.engine;
+  const engineChanged =
+    input.engineAssets !== undefined &&
+    engine !== undefined &&
+    (existingEngine?.scriptsSha256 !== engine.scriptsSha256 ||
+      existingEngine.scriptsBaseUrl !== engine.scriptsBaseUrl ||
+      existingManifest?.upstream.cardScriptsSha !== input.manifest.upstream.cardScriptsSha);
+
+  if (!catalogChanged && !hasNewImages && !engineChanged) {
     return {
       skipped: true,
       uploadedImages: 0,
@@ -140,7 +170,7 @@ export async function publishToR2(
     });
   }
 
-  if (existingManifest?.sha256 !== input.manifest.sha256) {
+  if (catalogChanged) {
     await storage.putObject({
       key: input.manifest.cardsUrl,
       body: input.serializedPayload,
@@ -149,35 +179,32 @@ export async function publishToR2(
     });
   }
 
-  if (input.engineAssets !== undefined && input.manifest.engine !== undefined) {
-    const engine = input.manifest.engine;
-    const engineChanged =
-      existingManifest?.engine?.scriptsSha256 !== engine.scriptsSha256 ||
-      existingManifest.sha256 !== input.manifest.sha256;
+  if (input.engineAssets !== undefined && engine !== undefined) {
+    if ((catalogChanged || engineChanged) && input.engineAssets.cdbBuffer !== undefined) {
+      await storage.putObject({
+        key: engine.cdbUrl,
+        body: input.engineAssets.cdbBuffer,
+        contentType: 'application/x-sqlite3',
+        cacheControl: CACHE_IMMUTABLE,
+      });
+    }
 
     if (engineChanged) {
-      if (input.engineAssets.cdbBuffer !== undefined) {
-        await storage.putObject({
-          key: engine.cdbUrl,
-          body: input.engineAssets.cdbBuffer,
-          contentType: 'application/x-sqlite3',
-          cacheControl: CACHE_IMMUTABLE,
-        });
-      }
       await storage.putObject({
         key: engine.scriptsCoreUrl,
         body: input.engineAssets.serializedCoreScripts,
         contentType: 'application/json',
         cacheControl: CACHE_IMMUTABLE,
       });
-      for (const [cardId, luaSource] of input.engineAssets.cardScripts.entries()) {
+      const scriptEntries = Array.from(input.engineAssets.cardScripts.entries());
+      await runWithConcurrency(scriptEntries, 40, async ([cardId, luaSource]) => {
         await storage.putObject({
           key: `${engine.scriptsBaseUrl}/c${String(cardId)}.lua`,
           body: luaSource,
           contentType: 'text/plain; charset=utf-8',
           cacheControl: CACHE_IMMUTABLE,
         });
-      }
+      });
     }
   }
 
