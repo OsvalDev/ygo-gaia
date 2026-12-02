@@ -56,6 +56,15 @@ export class DuelEngineClient {
         handlers.onReady?.(res.backend);
       } else if (res.type === 'messages') {
         handlers.onMessages?.(parseEngineMessages(res.payload));
+      } else if (res.type === 'field_stats') {
+        handlers.onMessages?.(
+          res.updates.map((u) => ({
+            type: 'field_stats',
+            player: u.player,
+            location: u.location,
+            cards: u.cards,
+          })),
+        );
       } else {
         handlers.onError?.(res.message);
       }

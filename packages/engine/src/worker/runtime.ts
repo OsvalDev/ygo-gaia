@@ -7,6 +7,7 @@ import {
   PHASE,
   POS,
 } from '../protocol/constants.js';
+import type { QueriedFieldCardStats } from '../protocol/query.js';
 import type { SoloMode } from '../state/types.js';
 
 export interface EngineCardMeta {
@@ -35,9 +36,16 @@ export interface DuelInitConfig {
   cardCatalog: ReadonlyArray<EngineCardMeta>;
 }
 
+export interface FieldStatsUpdate {
+  player: 0 | 1;
+  location: number;
+  cards: QueriedFieldCardStats[];
+}
+
 export interface DuelRuntime {
   init(config: DuelInitConfig): Uint8Array;
   respond(value: number | Uint8Array): Uint8Array;
+  queryFieldStats?(): FieldStatsUpdate[];
   dispose(): void;
 }
 

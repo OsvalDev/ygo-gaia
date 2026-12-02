@@ -630,4 +630,200 @@ end
       runtime.dispose();
     },
   );
+
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'queries live monster level and ATK/DEF via _ygo_query_field_card after EFFECT_UPDATE_LEVEL and EFFECT_UPDATE_ATTACK',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
+      });
+
+      const BUFF_SPELL_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetTarget(s.target)
+  e1:SetOperation(s.activate)
+  c:RegisterEffect(e1)
+end
+function s.filter(c)
+  return c:IsFaceup() and c:IsType(TYPE_MONSTER)
+end
+function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
+  if chk==0 then return Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_MZONE,0,1,nil) end
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+  local tc=Duel.GetMatchingGroup(s.filter,tp,LOCATION_MZONE,0,nil):GetFirst()
+  if not tc then return end
+  local e1=Effect.CreateEffect(e:GetHandler())
+  e1:SetType(EFFECT_TYPE_SINGLE)
+  e1:SetCode(EFFECT_UPDATE_LEVEL)
+  e1:SetValue(3)
+  e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+  tc:RegisterEffect(e1)
+  local e2=Effect.CreateEffect(e:GetHandler())
+  e2:SetType(EFFECT_TYPE_SINGLE)
+  e2:SetCode(EFFECT_UPDATE_ATTACK)
+  e2:SetValue(500)
+  e2:SetReset(RESET_EVENT+RESETS_STANDARD)
+  tc:RegisterEffect(e2)
+end
+`;
+      const TARGET_MONSTER_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+end
+`;
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile(
+        '/scripts/constant.lua',
+        `${MINIMAL_CONSTANT_LUA}
+TYPE_MONSTER = 0x1
+EFFECT_TYPE_SINGLE = 0x0001
+EFFECT_UPDATE_ATTACK = 100
+EFFECT_UPDATE_LEVEL = 130
+RESET_EVENT = 0x1000
+RESETS_STANDARD = 0x1fe0000
+`,
+      );
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c99000006.lua', BUFF_SPELL_LUA);
+      mod.FS.writeFile('/scripts/c99000007.lua', TARGET_MONSTER_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      // Put monster first (drawn in opening hand) and spell in deck/hand
+      const deck = [
+        ...Array.from({ length: 20 }, () => 99000007),
+        ...Array.from({ length: 18 }, () => 99000006),
+        99000007,
+        99000006,
+      ];
+
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 1,
+        mode: 'goldfish',
+        main: deck,
+        extra: [],
+        cardCatalog: [
+          {
+            id: 99000006,
+            name: 'Test Buff Spell',
+            frameType: 'spell',
+            typeFlags: ['Spell'],
+            atk: null,
+            def: null,
+            level: null,
+          },
+          {
+            id: 99000007,
+            name: 'Test Lv2 Monster',
+            frameType: 'effect',
+            typeFlags: ['Monster', 'Effect'],
+            atk: 1000,
+            def: 400,
+            level: 2,
+          },
+        ],
+      });
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      // Summon 99000007
+      expect(state.activePrompt?.kind).toBe('idle');
+      if (state.activePrompt?.kind !== 'idle') return;
+      const summonIdx = state.activePrompt.actions.summonable.findIndex((c) => c.code === 99000007);
+      expect(summonIdx).toBeGreaterThanOrEqual(0);
+
+      let buf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'summon', index: summonIdx }),
+      );
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+      for (
+        let i = 0;
+        i < 6 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x04, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      // Activate 99000006
+      expect(state.activePrompt?.kind).toBe('idle');
+      if (state.activePrompt?.kind !== 'idle') return;
+      const actIdx = state.activePrompt.actions.activatable.findIndex((c) => c.code === 99000006);
+      expect(actIdx).toBeGreaterThanOrEqual(0);
+
+      buf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'activate', index: actIdx }),
+      );
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+      for (
+        let i = 0;
+        i < 6 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x08, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      const updates = runtime.queryFieldStats();
+      expect(updates.length).toBeGreaterThan(0);
+      for (const u of updates) {
+        ({ state } = applyEngineMessage(state, {
+          type: 'field_stats',
+          player: u.player,
+          location: u.location,
+          cards: u.cards,
+        }));
+      }
+
+      const summoned = state.players[0].mmz[0];
+      expect(summoned?.code).toBe(99000007);
+      expect(summoned?.currentLevel).toBe(5);
+      expect(summoned?.currentAtk).toBe(1500);
+      expect(summoned?.currentDef).toBe(400);
+      runtime.dispose();
+    },
+  );
 });

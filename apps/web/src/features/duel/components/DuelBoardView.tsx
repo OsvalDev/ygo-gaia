@@ -176,6 +176,48 @@ function ZoneCell({
   const isDefense = slot?.position === 'defense';
   const hasActions = actions.length > 0;
 
+  const displayAtk = slot && !isFaceDown && card ? (slot.currentAtk ?? card.atk) : null;
+  const displayDef = slot && !isFaceDown && card ? (slot.currentDef ?? card.def) : null;
+  const atkTrend =
+    displayAtk !== null && card?.atk !== null && card?.atk !== undefined
+      ? displayAtk > card.atk
+        ? 'up'
+        : displayAtk < card.atk
+          ? 'down'
+          : 'same'
+      : 'same';
+  const defTrend =
+    displayDef !== null && card?.def !== null && card?.def !== undefined
+      ? displayDef > card.def
+        ? 'up'
+        : displayDef < card.def
+          ? 'down'
+          : 'same'
+      : 'same';
+
+  const displayLevel =
+    slot && !isFaceDown && card
+      ? slot.currentLevel !== undefined && slot.currentLevel > 0
+        ? slot.currentLevel
+        : card.level
+      : null;
+  const displayRank =
+    slot && !isFaceDown && card
+      ? slot.currentRank !== undefined && slot.currentRank > 0
+        ? slot.currentRank
+        : card.rank
+      : null;
+  const levelChanged =
+    displayLevel !== null &&
+    card?.level !== null &&
+    card?.level !== undefined &&
+    displayLevel !== card.level;
+  const rankChanged =
+    displayRank !== null &&
+    card?.rank !== null &&
+    card?.rank !== undefined &&
+    displayRank !== card.rank;
+
   return (
     <div className="relative flex aspect-[59/86] w-full items-center justify-center">
       <button
@@ -229,12 +271,47 @@ function ZoneCell({
         ) : null}
       </button>
 
-      {slot && !isFaceDown && card && card.atk !== null && (
+      {slot && !isFaceDown && card && (displayLevel !== null || displayRank !== null) && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-1 left-1 rounded px-1 font-mono text-[9px] font-bold ${
+            levelChanged || rankChanged
+              ? 'bg-cyan-950/90 text-cyan-300 ring-1 ring-cyan-400/70'
+              : 'bg-black/80 text-amber-200'
+          }`}
+        >
+          {displayRank !== null ? `R.${String(displayRank)}` : `Lv.${String(displayLevel)}`}
+        </span>
+      )}
+
+      {slot && !isFaceDown && card && displayAtk !== null && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute right-1 bottom-1 left-1 rounded bg-black/80 px-1 text-center font-mono text-[9px] font-bold text-amber-200"
         >
-          {formatCardStat(card.atk)}/{formatCardStat(card.def)}
+          <span
+            className={
+              atkTrend === 'up'
+                ? 'text-emerald-300'
+                : atkTrend === 'down'
+                  ? 'text-rose-400'
+                  : 'text-amber-200'
+            }
+          >
+            {formatCardStat(displayAtk)}
+          </span>
+          /
+          <span
+            className={
+              defTrend === 'up'
+                ? 'text-emerald-300'
+                : defTrend === 'down'
+                  ? 'text-rose-400'
+                  : 'text-amber-200'
+            }
+          >
+            {formatCardStat(displayDef)}
+          </span>
         </span>
       )}
 

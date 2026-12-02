@@ -1,7 +1,8 @@
-import { LOCATION, POS } from '../protocol/constants.js';
+import { LOCATION, POS, QUERY } from '../protocol/constants.js';
+import { parseLocationQuery } from '../protocol/query.js';
 
 import { encodeOcgCardData } from './card-data.js';
-import type { DuelInitConfig, DuelRuntime } from './runtime.js';
+import type { DuelInitConfig, DuelRuntime, FieldStatsUpdate } from './runtime.js';
 
 export const OCG_DUEL_STATUS_CONTINUE = 2;
 /** Master Rule 5 / April 2020 duel flags for edo9300/ygopro-core. */
@@ -44,6 +45,14 @@ export interface OcgCoreModuleLike {
   _ygo_process(pduel: number): number;
   _ygo_set_responsei(pduel: number, value: number): void;
   _ygo_set_responseb(pduel: number, ptr: number, len: number): void;
+  _ygo_query_field_card(
+    pduel: number,
+    playerid: number,
+    location: number,
+    queryFlag: number,
+    bufPtr: number,
+    useCache: number,
+  ): number;
   _ygo_get_message(pduel: number, outPtrPtr: number): number;
   _ygo_end_duel(pduel: number): void;
   _malloc(size: number): number;
@@ -169,6 +178,37 @@ export class OcgCoreWasmRuntime implements DuelRuntime {
       }
     }
     return this.drainMessages();
+  }
+
+  queryFieldStats(): FieldStatsUpdate[] {
+    if (this.pduel === 0) {
+      return [];
+    }
+    const BUF_SIZE = 4096;
+    const bufPtr = this.mod._malloc(BUF_SIZE);
+    const flags = QUERY.CODE | QUERY.LEVEL | QUERY.RANK | QUERY.ATTACK | QUERY.DEFENSE;
+    const updates: FieldStatsUpdate[] = [];
+    try {
+      for (const player of [0, 1] as const) {
+        const len = this.mod._ygo_query_field_card(
+          this.pduel,
+          player,
+          LOCATION.MZONE,
+          flags,
+          bufPtr,
+          0,
+        );
+        if (len > 0 && len <= BUF_SIZE) {
+          const cards = parseLocationQuery(this.mod.HEAPU8.slice(bufPtr, bufPtr + len));
+          if (cards.length > 0) {
+            updates.push({ player, location: LOCATION.MZONE, cards });
+          }
+        }
+      }
+      return updates;
+    } finally {
+      this.mod._free(bufPtr);
+    }
   }
 
   dispose(): void {

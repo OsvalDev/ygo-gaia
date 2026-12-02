@@ -143,3 +143,15 @@ export const BATTLE_RESPONSE = {
   TO_MP2: 2,
   TO_EP: 3,
 } as const;
+
+export const QUERY = {
+  CODE: 0x1,
+  POSITION: 0x2,
+  LEVEL: 0x10,
+  RANK: 0x20,
+  ATTACK: 0x100,
+  DEFENSE: 0x200,
+  LSCALE: 0x200000,
+  RSCALE: 0x400000,
+  END: 0x80000000,
+} as const;

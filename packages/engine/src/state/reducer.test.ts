@@ -350,4 +350,63 @@ describe('DuelBoardState reducer', () => {
     ({ state } = applyEngineMessage(state, { type: 'lp_update', player: 1, lp: 6500 }));
     expect(state.lp).toEqual([4000, 6500]);
   });
+
+  it('updates live field_stats on MMZ and EMZ and clears them on move', () => {
+    let state = createInitialDuelState();
+
+    // Place a monster in Player 0 MMZ[0] and EMZ[0] (sequence 5)
+    ({ state } = applyEngineMessage(state, {
+      type: 'move',
+      code: 9396662,
+      from: { controller: 0, location: LOCATION.HAND, sequence: 0, position: POS.FACEUP_ATTACK },
+      to: { controller: 0, location: LOCATION.MZONE, sequence: 0, position: POS.FACEUP_ATTACK },
+      reason: 0,
+    }));
+    ({ state } = applyEngineMessage(state, {
+      type: 'move',
+      code: 4066,
+      from: { controller: 0, location: LOCATION.EXTRA, sequence: 0, position: POS.FACEUP_ATTACK },
+      to: { controller: 0, location: LOCATION.MZONE, sequence: 5, position: POS.FACEUP_ATTACK },
+      reason: 0,
+    }));
+
+    // Ignore non-MZONE updates
+    ({ state } = applyEngineMessage(state, {
+      type: 'field_stats',
+      player: 0,
+      location: LOCATION.SZONE,
+      cards: [{ sequence: 0, level: 9 }],
+    }));
+
+    // Apply full stats to MMZ[0], partial stats to EMZ[0], and include empty/out-of-range sequences
+    ({ state } = applyEngineMessage(state, {
+      type: 'field_stats',
+      player: 0,
+      location: LOCATION.MZONE,
+      cards: [
+        { sequence: 0, level: 5, rank: 0, atk: 1500, def: 400 },
+        { sequence: 1, level: 4 }, // empty slot
+        { sequence: 5, rank: 4 }, // EMZ partial update
+        { sequence: 7, level: 1 }, // out-of-range
+      ],
+    }));
+
+    expect(state.players[0].mmz[0]?.currentLevel).toBe(5);
+    expect(state.players[0].mmz[0]?.currentRank).toBe(0);
+    expect(state.players[0].mmz[0]?.currentAtk).toBe(1500);
+    expect(state.players[0].mmz[0]?.currentDef).toBe(400);
+    expect(state.players[0].emz[0]?.currentRank).toBe(4);
+    expect(state.players[0].emz[0]?.currentLevel).toBeUndefined();
+
+    // Moving MMZ[0] to GY clears live stats
+    ({ state } = applyEngineMessage(state, {
+      type: 'move',
+      code: 9396662,
+      from: { controller: 0, location: LOCATION.MZONE, sequence: 0, position: POS.FACEUP_ATTACK },
+      to: { controller: 0, location: LOCATION.GRAVE, sequence: 0, position: POS.FACEUP_ATTACK },
+      reason: 0,
+    }));
+    expect(state.players[0].gy[0]?.currentLevel).toBeUndefined();
+    expect(state.players[0].gy[0]?.currentAtk).toBeUndefined();
+  });
 });
