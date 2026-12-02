@@ -35,7 +35,7 @@ RUN mkdir -p /tmp/lua /out && \
     -sMODULARIZE=1 \
     -sEXPORT_ES6=1 \
     -sALLOW_MEMORY_GROWTH=1 \
-    -sENVIRONMENT=worker,node \
+    -sENVIRONMENT=web,worker \
     -sFORCE_FILESYSTEM=1 \
     -sEXPORTED_RUNTIME_METHODS='["FS","cwrap","HEAPU8"]' \
     -sEXPORTED_FUNCTIONS='["_ygo_register_card","_ygo_create_duel","_ygo_new_card","_ygo_start_duel","_ygo_process","_ygo_set_responsei","_ygo_set_responseb","_ygo_query_field_card","_ygo_get_message","_ygo_end_duel","_malloc","_free"]' \
