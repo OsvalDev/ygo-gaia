@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      'apps/web/public/wasm/**',
     ],
   },
   js.configs.recommended,

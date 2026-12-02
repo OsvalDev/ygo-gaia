@@ -11,11 +11,20 @@ import type { SoloMode } from '../state/types.js';
 
 export interface EngineCardMeta {
   id: number;
+  alias?: number | null;
+  setcodes?: ReadonlyArray<number>;
   name: string;
   frameType: string;
+  typeFlags?: ReadonlyArray<string>;
+  attribute?: string | null;
+  race?: string | null;
   atk: number | null;
   def: number | null;
   level: number | null;
+  rank?: number | null;
+  linkRating?: number | null;
+  linkMarkers?: ReadonlyArray<string>;
+  pendulumScale?: number | null;
 }
 
 export interface DuelInitConfig {
@@ -162,21 +171,26 @@ export class ScriptedRulesRuntime implements DuelRuntime {
       w.writeUint8(0); // player 0
       w.writeUint32(summonable.length);
       for (const s of summonable) {
-        w.writeUint32(s.code).writeUint8(0).writeUint8(LOCATION.HAND).writeUint8(s.seq);
+        w.writeUint32(s.code).writeUint8(0).writeUint8(LOCATION.HAND).writeUint32(s.seq);
       }
       w.writeUint32(0); // spsummonable
       w.writeUint32(0); // repositionable
       w.writeUint32(monsterSettable.length);
       for (const m of monsterSettable) {
-        w.writeUint32(m.code).writeUint8(0).writeUint8(LOCATION.HAND).writeUint8(m.seq);
+        w.writeUint32(m.code).writeUint8(0).writeUint8(LOCATION.HAND).writeUint32(m.seq);
       }
       w.writeUint32(spellSettable.length);
       for (const s of spellSettable) {
-        w.writeUint32(s.code).writeUint8(0).writeUint8(LOCATION.HAND).writeUint8(s.seq);
+        w.writeUint32(s.code).writeUint8(0).writeUint8(LOCATION.HAND).writeUint32(s.seq);
       }
       w.writeUint32(activatable.length);
       for (const a of activatable) {
-        w.writeUint32(a.code).writeUint8(0).writeUint8(a.loc).writeUint8(a.seq).writeUint32(0);
+        w.writeUint32(a.code)
+          .writeUint8(0)
+          .writeUint8(a.loc)
+          .writeUint32(a.seq)
+          .writeUint64(0)
+          .writeUint8(0);
       }
       w.writeUint8(this.phase === PHASE.MAIN1 ? 1 : 0); // canBattlePhase
       w.writeUint8(1); // canEndPhase
@@ -251,9 +265,9 @@ export class ScriptedRulesRuntime implements DuelRuntime {
       frameMessage(MSG.NEW_TURN, (w) => w.writeUint8(0)),
       frameMessage(MSG.NEW_PHASE, (w) => w.writeUint16(PHASE.DRAW)),
       frameMessage(MSG.DRAW, (w) => {
-        w.writeUint8(0).writeUint8(p0HandCodes.length);
+        w.writeUint8(0).writeUint32(p0HandCodes.length);
         for (const c of p0HandCodes) {
-          w.writeUint32(c);
+          w.writeUint32(c).writeUint32(POS.FACEUP_ATTACK);
         }
       }),
       frameMessage(MSG.NEW_PHASE, (w) => w.writeUint16(PHASE.STANDBY)),
@@ -277,12 +291,12 @@ export class ScriptedRulesRuntime implements DuelRuntime {
           w.writeUint32(dummyCard.code)
             .writeUint8(1)
             .writeUint8(LOCATION.DECK)
-            .writeUint8(0)
-            .writeUint8(POS.FACEDOWN_DEFENSE)
+            .writeUint32(0)
+            .writeUint32(POS.FACEDOWN_DEFENSE)
             .writeUint8(1)
             .writeUint8(LOCATION.MZONE)
-            .writeUint8(2)
-            .writeUint8(POS.FACEUP_ATTACK)
+            .writeUint32(2)
+            .writeUint32(POS.FACEUP_ATTACK)
             .writeUint32(0);
         }),
       );
@@ -317,20 +331,20 @@ export class ScriptedRulesRuntime implements DuelRuntime {
                 w.writeUint32(target.code)
                   .writeUint8(0)
                   .writeUint8(LOCATION.HAND)
-                  .writeUint8(handIdx)
-                  .writeUint8(POS.FACEUP_ATTACK)
+                  .writeUint32(handIdx)
+                  .writeUint32(POS.FACEUP_ATTACK)
                   .writeUint8(0)
                   .writeUint8(LOCATION.MZONE)
-                  .writeUint8(seq)
-                  .writeUint8(POS.FACEUP_ATTACK)
+                  .writeUint32(seq)
+                  .writeUint32(POS.FACEUP_ATTACK)
                   .writeUint32(0);
               }),
               frameMessage(MSG.SUMMONING, (w) => {
                 w.writeUint32(target.code)
                   .writeUint8(0)
                   .writeUint8(LOCATION.MZONE)
-                  .writeUint8(seq)
-                  .writeUint8(POS.FACEUP_ATTACK);
+                  .writeUint32(seq)
+                  .writeUint32(POS.FACEUP_ATTACK);
               }),
               this.buildIdlePromptFrame(),
             ]);
@@ -354,31 +368,31 @@ export class ScriptedRulesRuntime implements DuelRuntime {
               w.writeUint32(target.code)
                 .writeUint8(0)
                 .writeUint8(LOCATION.HAND)
-                .writeUint8(handIdx)
-                .writeUint8(POS.FACEUP_ATTACK)
+                .writeUint32(handIdx)
+                .writeUint32(POS.FACEUP_ATTACK)
                 .writeUint8(0)
                 .writeUint8(LOCATION.SZONE)
-                .writeUint8(szSeq)
-                .writeUint8(POS.FACEUP_ATTACK)
+                .writeUint32(szSeq)
+                .writeUint32(POS.FACEUP_ATTACK)
                 .writeUint32(0);
             }),
             frameMessage(MSG.CHAINING, (w) => {
               w.writeUint32(target.code)
                 .writeUint8(0)
                 .writeUint8(LOCATION.SZONE)
-                .writeUint8(szSeq)
-                .writeUint8(POS.FACEUP_ATTACK)
+                .writeUint32(szSeq)
+                .writeUint32(POS.FACEUP_ATTACK)
                 .writeUint8(0)
                 .writeUint8(LOCATION.SZONE)
-                .writeUint8(szSeq)
-                .writeUint32(0)
+                .writeUint32(szSeq)
+                .writeUint64(0)
                 .writeUint32(1);
             }),
             frameMessage(MSG.SELECT_CHAIN, (w) => {
               w.writeUint8(0)
                 .writeUint8(0)
                 .writeUint8(0)
-                .writeUint8(0)
+                .writeUint32(0)
                 .writeUint32(0)
                 .writeUint32(0);
             }),
@@ -415,12 +429,12 @@ export class ScriptedRulesRuntime implements DuelRuntime {
             w.writeUint32(card.code)
               .writeUint8(0)
               .writeUint8(LOCATION.SZONE)
-              .writeUint8(seq)
-              .writeUint8(POS.FACEUP_ATTACK)
+              .writeUint32(seq)
+              .writeUint32(POS.FACEUP_ATTACK)
               .writeUint8(0)
               .writeUint8(LOCATION.GRAVE)
-              .writeUint8(0)
-              .writeUint8(POS.FACEUP_ATTACK)
+              .writeUint32(0)
+              .writeUint32(POS.FACEUP_ATTACK)
               .writeUint32(0);
           }),
         );
@@ -429,7 +443,9 @@ export class ScriptedRulesRuntime implements DuelRuntime {
         if (drawn !== undefined) {
           this.hand[0].push(this.toZoneCard(drawn));
           frames.push(
-            frameMessage(MSG.DRAW, (w) => w.writeUint8(0).writeUint8(1).writeUint32(drawn)),
+            frameMessage(MSG.DRAW, (w) =>
+              w.writeUint8(0).writeUint32(1).writeUint32(drawn).writeUint32(POS.FACEUP_ATTACK),
+            ),
           );
         }
       }
@@ -464,12 +480,12 @@ export class ScriptedRulesRuntime implements DuelRuntime {
                   w.writeUint32(oppMonster.code)
                     .writeUint8(1)
                     .writeUint8(LOCATION.MZONE)
-                    .writeUint8(oppMonsterSeq)
-                    .writeUint8(POS.FACEUP_ATTACK)
+                    .writeUint32(oppMonsterSeq)
+                    .writeUint32(POS.FACEUP_ATTACK)
                     .writeUint8(1)
                     .writeUint8(LOCATION.GRAVE)
-                    .writeUint8(0)
-                    .writeUint8(POS.FACEUP_ATTACK)
+                    .writeUint32(0)
+                    .writeUint32(POS.FACEUP_ATTACK)
                     .writeUint32(0);
                 }),
               );
@@ -528,7 +544,11 @@ export class ScriptedRulesRuntime implements DuelRuntime {
     const drawn = this.deck[0].shift();
     if (drawn !== undefined) {
       this.hand[0].push(this.toZoneCard(drawn));
-      frames.push(frameMessage(MSG.DRAW, (w) => w.writeUint8(0).writeUint8(1).writeUint32(drawn)));
+      frames.push(
+        frameMessage(MSG.DRAW, (w) =>
+          w.writeUint8(0).writeUint32(1).writeUint32(drawn).writeUint32(POS.FACEUP_ATTACK),
+        ),
+      );
     }
 
     frames.push(

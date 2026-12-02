@@ -95,6 +95,7 @@ export function mergeCardMetadata(params: {
     cards.push({
       id: raw.id,
       alias: raw.alias,
+      ...(raw.setcodes.length > 0 ? { setcodes: raw.setcodes } : {}),
       name: raw.name,
       desc: raw.desc,
       typeFlags: raw.typeFlags,

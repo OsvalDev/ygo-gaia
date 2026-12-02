@@ -10,6 +10,7 @@ describe('BinaryReader & BinaryWriter', () => {
       .writeUint16(0x1234)
       .writeUint32(0xdeadbeef)
       .writeInt32(-42)
+      .writeUint64(0x1_0000_0042)
       .writeBytes(new Uint8Array([9, 8, 7]));
 
     const bytes = writer.toUint8Array();
@@ -21,6 +22,7 @@ describe('BinaryReader & BinaryWriter', () => {
     expect(reader.readUint16()).toBe(0x1234);
     expect(reader.readUint32()).toBe(0xdeadbeef);
     expect(reader.readInt32()).toBe(-42);
+    expect(reader.readUint64AsNumber()).toBe(0x1_0000_0042);
     expect(Array.from(reader.readBytes(3))).toEqual([9, 8, 7]);
     expect(reader.remaining).toBe(0);
   });

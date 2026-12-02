@@ -36,18 +36,30 @@ void read_card_callback(void* /*payload*/, uint32_t code, OCG_CardData* data) {
 
 void read_card_done_callback(void* /*payload*/, OCG_CardData* /*data*/) {}
 
+FILE* open_script_file(const std::string& script_name) {
+  std::vector<std::string> candidates;
+  if (script_name.rfind("./", 0) == 0) {
+    candidates.push_back("/" + script_name.substr(2));
+  } else if (!script_name.empty() && script_name[0] == '/') {
+    candidates.push_back(script_name);
+  } else {
+    candidates.push_back("/scripts/" + script_name);
+    candidates.push_back("/scripts/official/" + script_name);
+  }
+  for (const auto& candidate : candidates) {
+    FILE* f = std::fopen(candidate.c_str(), "rb");
+    if (f) {
+      return f;
+    }
+  }
+  return nullptr;
+}
+
 int read_script_callback(void* /*payload*/, OCG_Duel duel, const char* script_name) {
   if (!script_name || !duel) {
     return 0;
   }
-  std::string path = script_name;
-  if (path.rfind("./", 0) == 0) {
-    path = "/" + path.substr(2);
-  } else if (path[0] != '/') {
-    path = "/scripts/" + path;
-  }
-
-  FILE* f = std::fopen(path.c_str(), "rb");
+  FILE* f = open_script_file(script_name);
   if (!f) {
     return 0;
   }
@@ -78,16 +90,20 @@ extern "C" {
 void ygo_register_card(
     uint32_t code,
     uint32_t alias,
-    uint64_t setcode,
+    uint32_t setcode_lo,
+    uint32_t setcode_hi,
     uint32_t type,
     uint32_t level,
     uint32_t attribute,
-    uint64_t race,
+    uint32_t race_lo,
+    uint32_t race_hi,
     int32_t attack,
     int32_t defense,
     uint32_t lscale,
     uint32_t rscale,
     uint32_t link_marker) {
+  uint64_t setcode = static_cast<uint64_t>(setcode_lo) | (static_cast<uint64_t>(setcode_hi) << 32);
+  uint64_t race = static_cast<uint64_t>(race_lo) | (static_cast<uint64_t>(race_hi) << 32);
   StoredCard entry{};
   entry.data.code = code;
   entry.data.alias = alias;
@@ -112,14 +128,14 @@ void ygo_register_card(
   g_cards[code] = std::move(entry);
 }
 
-uintptr_t ygo_create_duel(uint32_t seed) {
+uintptr_t ygo_create_duel(uint32_t seed, uint32_t flags) {
   OCG_DuelOptions options{};
   uint64_t base_seed = seed == 0 ? 1ULL : static_cast<uint64_t>(seed);
   options.seed[0] = base_seed;
   options.seed[1] = base_seed ^ 0x9e3779b97f4a7c15ULL;
   options.seed[2] = base_seed ^ 0xbf58476d1ce4e5b9ULL;
   options.seed[3] = base_seed ^ 0x94d049bb133111ebULL;
-  options.flags = 0;
+  options.flags = flags;
   options.team1 = {8000, 5, 1};
   options.team2 = {8000, 5, 1};
   options.cardReader = read_card_callback;
@@ -137,7 +153,32 @@ uintptr_t ygo_create_duel(uint32_t seed) {
   if (status != OCG_DUEL_CREATION_SUCCESS) {
     return 0;
   }
+  read_script_callback(nullptr, duel, "constant.lua");
+  read_script_callback(nullptr, duel, "utility.lua");
   return reinterpret_cast<uintptr_t>(duel);
+}
+
+void ygo_new_card(
+    uintptr_t pduel,
+    uint8_t team,
+    uint8_t duelist,
+    uint32_t code,
+    uint8_t con,
+    uint32_t loc,
+    uint32_t seq,
+    uint32_t pos) {
+  if (pduel == 0) {
+    return;
+  }
+  OCG_NewCardInfo info{};
+  info.team = team;
+  info.duelist = duelist;
+  info.code = code;
+  info.con = con;
+  info.loc = loc;
+  info.seq = seq;
+  info.pos = pos;
+  OCG_DuelNewCard(reinterpret_cast<OCG_Duel>(pduel), &info);
 }
 
 void ygo_start_duel(uintptr_t pduel, uint32_t /*options*/) {

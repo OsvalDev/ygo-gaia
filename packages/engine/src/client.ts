@@ -70,6 +70,7 @@ export class DuelEngineClient {
     cardCatalog: EngineCardMeta[];
     engineManifest?: EngineAssetsManifest;
     baseUrl?: string;
+    wasmUrl?: string;
   }): void {
     this.transport.postMessage({
       type: 'init',

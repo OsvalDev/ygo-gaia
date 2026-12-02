@@ -42,18 +42,24 @@ describe('parseEngineMessages', () => {
       frame(MSG.NEW_TURN, (w) => w.writeUint8(0)),
       frame(MSG.NEW_PHASE, (w) => w.writeUint16(PHASE.MAIN1)),
       frame(MSG.DRAW, (w) =>
-        w.writeUint8(0).writeUint8(2).writeUint32(89631139).writeUint32(55144522),
+        w
+          .writeUint8(0)
+          .writeUint32(2)
+          .writeUint32(89631139)
+          .writeUint32(POS.FACEUP_ATTACK)
+          .writeUint32(55144522)
+          .writeUint32(POS.FACEUP_ATTACK),
       ),
       frame(MSG.MOVE, (w) => {
         w.writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.HAND)
-          .writeUint8(0)
-          .writeUint8(POS.FACEUP_ATTACK)
+          .writeUint32(0)
+          .writeUint32(POS.FACEUP_ATTACK)
           .writeUint8(0)
           .writeUint8(LOCATION.MZONE)
-          .writeUint8(2)
-          .writeUint8(POS.FACEUP_ATTACK)
+          .writeUint32(2)
+          .writeUint32(POS.FACEUP_ATTACK)
           .writeUint32(1);
       }),
       frame(MSG.POS_CHANGE, (w) => {
@@ -68,33 +74,33 @@ describe('parseEngineMessages', () => {
         w.writeUint32(55144522)
           .writeUint8(0)
           .writeUint8(LOCATION.SZONE)
-          .writeUint8(0)
-          .writeUint8(POS.FACEDOWN_DEFENSE);
+          .writeUint32(0)
+          .writeUint32(POS.FACEDOWN_DEFENSE);
       }),
       frame(MSG.SUMMONING, (w) => {
         w.writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.MZONE)
-          .writeUint8(2)
-          .writeUint8(POS.FACEUP_ATTACK);
+          .writeUint32(2)
+          .writeUint32(POS.FACEUP_ATTACK);
       }),
       frame(MSG.SPSUMMONING, (w) => {
         w.writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.MZONE)
-          .writeUint8(1)
-          .writeUint8(POS.FACEUP_ATTACK);
+          .writeUint32(1)
+          .writeUint32(POS.FACEUP_ATTACK);
       }),
       frame(MSG.CHAINING, (w) => {
         w.writeUint32(55144522)
           .writeUint8(0)
           .writeUint8(LOCATION.SZONE)
-          .writeUint8(0)
-          .writeUint8(POS.FACEUP_ATTACK)
+          .writeUint32(0)
+          .writeUint32(POS.FACEUP_ATTACK)
           .writeUint8(0)
           .writeUint8(LOCATION.SZONE)
-          .writeUint8(0)
           .writeUint32(0)
+          .writeUint64(0)
           .writeUint32(1);
       }),
       frame(MSG.CHAIN_SOLVING, (w) => w.writeUint8(1)),
@@ -136,17 +142,22 @@ describe('parseEngineMessages', () => {
           .writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.HAND)
-          .writeUint8(0); // summonable
+          .writeUint32(0); // summonable
         w.writeUint32(0); // spsummon
-        w.writeUint32(0); // repos
+        w.writeUint32(1)
+          .writeUint32(89631139)
+          .writeUint8(0)
+          .writeUint8(LOCATION.MZONE)
+          .writeUint8(0); // repos
         w.writeUint32(0); // mset
         w.writeUint32(0); // sset
         w.writeUint32(1)
           .writeUint32(55144522)
           .writeUint8(0)
           .writeUint8(LOCATION.HAND)
-          .writeUint8(1)
-          .writeUint32(10); // activate
+          .writeUint32(1)
+          .writeUint64(10)
+          .writeUint8(0); // activate
         w.writeUint8(1).writeUint8(1).writeUint8(0);
       }),
       frame(MSG.SELECT_BATTLECMD, (w) => {
@@ -161,23 +172,23 @@ describe('parseEngineMessages', () => {
         w.writeUint8(1).writeUint8(1);
       }),
       frame(MSG.SELECT_CHAIN, (w) => {
-        w.writeUint8(0).writeUint8(1).writeUint8(0).writeUint8(0).writeUint32(0).writeUint32(0);
-        w.writeUint8(0)
-          .writeUint32(55144522)
+        w.writeUint8(0).writeUint8(0).writeUint8(0).writeUint32(0).writeUint32(0).writeUint32(1);
+        w.writeUint32(55144522)
           .writeUint8(0)
           .writeUint8(LOCATION.SZONE)
-          .writeUint8(0)
-          .writeUint8(0)
-          .writeUint32(0);
+          .writeUint32(0)
+          .writeUint32(POS.FACEUP_ATTACK)
+          .writeUint64(0)
+          .writeUint8(0);
       }),
       frame(MSG.SELECT_CARD, (w) => {
-        w.writeUint8(0).writeUint8(1).writeUint8(1).writeUint8(1);
+        w.writeUint8(0).writeUint8(1).writeUint32(1).writeUint32(1);
         w.writeUint32(1)
           .writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.DECK)
-          .writeUint8(0)
-          .writeUint8(0);
+          .writeUint32(0)
+          .writeUint32(0);
       }),
       frame(MSG.SELECT_TRIBUTE, (w) => {
         w.writeUint8(0).writeUint8(0).writeUint8(1).writeUint8(2);
@@ -192,7 +203,7 @@ describe('parseEngineMessages', () => {
       frame(MSG.SELECT_DISFIELD, (w) => w.writeUint8(0).writeUint8(1).writeUint32(0x1f)),
       frame(MSG.SELECT_POSITION, (w) => w.writeUint8(0).writeUint32(89631139).writeUint8(0x05)),
       frame(MSG.SELECT_OPTION, (w) =>
-        w.writeUint8(0).writeUint8(2).writeUint32(10).writeUint32(20),
+        w.writeUint8(0).writeUint8(2).writeUint32(10).writeUint32(0).writeUint32(20).writeUint32(0),
       ),
       frame(MSG.SELECT_YESNO, (w) => w.writeUint8(0).writeUint32(123)),
       frame(MSG.SELECT_EFFECTYN, (w) => {
@@ -200,8 +211,8 @@ describe('parseEngineMessages', () => {
           .writeUint32(55144522)
           .writeUint8(0)
           .writeUint8(LOCATION.SZONE)
-          .writeUint8(0)
-          .writeUint8(1)
+          .writeUint32(0)
+          .writeUint32(1)
           .writeUint32(99);
       }),
       frame(MSG.SELECT_SUM, (w) => {
@@ -221,8 +232,8 @@ describe('parseEngineMessages', () => {
           .writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.HAND)
-          .writeUint8(0)
-          .writeUint8(0);
+          .writeUint32(0)
+          .writeUint32(0);
         w.writeUint32(0);
       }),
     );

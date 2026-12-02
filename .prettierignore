@@ -6,3 +6,4 @@ test-results/
 LICENSE
 .cache/
 packages/card-data/out/
+apps/web/public/wasm/

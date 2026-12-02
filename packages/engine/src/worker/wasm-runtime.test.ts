@@ -1,0 +1,379 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import { encodePlayerResponse } from '../protocol/encoder.js';
+import { parseEngineMessages } from '../protocol/parser.js';
+import { applyEngineMessage, createInitialDuelState } from '../state/reducer.js';
+
+import { OcgCoreWasmRuntime, type OcgCoreModuleLike } from './wasm-runtime.js';
+
+const WASM_MJS_PATH = resolve(import.meta.dirname, '../../../../apps/web/public/wasm/ocgcore.mjs');
+const WASM_BIN_PATH = resolve(import.meta.dirname, '../../../../apps/web/public/wasm/ocgcore.wasm');
+
+const MINIMAL_CONSTANT_LUA = `
+LOCATION_DECK = 0x01
+LOCATION_HAND = 0x02
+LOCATION_MZONE = 0x04
+LOCATION_SZONE = 0x08
+LOCATION_GRAVE = 0x10
+LOCATION_REMOVED = 0x20
+LOCATION_EXTRA = 0x40
+EVENT_FREE_CHAIN = 1002
+EFFECT_TYPE_ACTIVATE = 0x0010
+CATEGORY_DRAW = 0x10000
+REASON_EFFECT = 0x0040
+PLAYER_NONE = 2
+`;
+
+const MINIMAL_UTILITY_LUA = `
+function GetID()
+  return self_table, self_code
+end
+Auxiliary = {}
+aux = Auxiliary
+`;
+
+// Real Yu-Gi-Oh! Lua script structure for Pot of Greed (55144522): Draw 2 cards.
+const POT_OF_GREED_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetCategory(CATEGORY_DRAW)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetTarget(s.target)
+  e1:SetOperation(s.activate)
+  c:RegisterEffect(e1)
+end
+function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
+  if chk==0 then return Duel.IsPlayerCanDraw(tp,2) end
+  Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,2)
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+  Duel.Draw(tp,2,REASON_EFFECT)
+end
+`;
+
+describe('OcgCoreWasmRuntime (real ocgcore.wasm + Lua execution)', () => {
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'boots real ocgcore.wasm and executes c55144522.lua (Pot of Greed draws 2 cards)',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: { locateFile: (path: string) => string }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+      });
+
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile('/scripts/constant.lua', MINIMAL_CONSTANT_LUA);
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c55144522.lua', POT_OF_GREED_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      const deck = Array.from({ length: 40 }, () => 55144522);
+
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 12345,
+        mode: 'goldfish',
+        main: deck,
+        extra: [],
+        cardCatalog: [
+          {
+            id: 55144522,
+            name: 'Pot of Greed',
+            frameType: 'spell',
+            typeFlags: ['Spell'],
+            atk: null,
+            def: null,
+            level: null,
+          },
+        ],
+      });
+
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      expect(state.started).toBe(true);
+      expect(state.players[0].hand).toHaveLength(5);
+      expect(state.activePrompt?.kind).toBe('idle');
+      if (state.activePrompt?.kind === 'idle') {
+        expect(state.activePrompt.actions.activatable.length).toBeGreaterThan(0);
+      }
+
+      // Activate Pot of Greed from hand
+      const actBuf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'activate', index: 0 }),
+      );
+      for (const msg of parseEngineMessages(actBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      // Handle zone placement and chain windows until the Lua effect resolves
+      for (
+        let i = 0;
+        i < 6 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          const resBuf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x08, sequence: 0 }],
+            }),
+          );
+          for (const msg of parseEngineMessages(resBuf)) {
+            ({ state } = applyEngineMessage(state, msg));
+          }
+        } else if (state.activePrompt.kind === 'chain') {
+          const resBuf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+          for (const msg of parseEngineMessages(resBuf)) {
+            ({ state } = applyEngineMessage(state, msg));
+          }
+        } else {
+          break;
+        }
+      }
+
+      // Started with 5 cards, activated 1 Pot of Greed (-1), drew 2 from Lua (+2) = 6 cards in hand
+      expect(state.players[0].hand).toHaveLength(6);
+      runtime.dispose();
+    },
+  );
+
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'executes archetype searcher (IsSetCard + SelectMatchingCard + MSG_SELECT_CARD)',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: { locateFile: (path: string) => string }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+      });
+
+      const SEARCHER_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetCategory(0x208)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetTarget(s.target)
+  e1:SetOperation(s.activate)
+  c:RegisterEffect(e1)
+end
+function s.filter(c)
+  return c:IsSetCard(0x2f) and c:IsType(0x1)
+end
+function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
+  if chk==0 then return Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_DECK,0,1,nil) end
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+  local g=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_DECK,0,1,1,nil)
+  if #g>0 then
+    Duel.SendtoHand(g,nil,REASON_EFFECT)
+  end
+end
+`;
+      const MONSTER_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+end
+`;
+
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile('/scripts/constant.lua', MINIMAL_CONSTANT_LUA);
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c99000001.lua', SEARCHER_LUA);
+      mod.FS.writeFile('/scripts/c99000002.lua', MONSTER_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      // Put Ice Barrier monsters first (bottom of deck) and searchers last (top of deck)
+      const deck = [
+        ...Array.from({ length: 20 }, () => 99000002),
+        ...Array.from({ length: 20 }, () => 99000001),
+      ];
+
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 7,
+        mode: 'goldfish',
+        main: deck,
+        extra: [],
+        cardCatalog: [
+          {
+            id: 99000001,
+            name: 'Test Ice Barrier Searcher',
+            frameType: 'spell',
+            typeFlags: ['Spell'],
+            atk: null,
+            def: null,
+            level: null,
+          },
+          {
+            id: 99000002,
+            setcodes: [0x2f],
+            name: 'Test Ice Barrier Monster',
+            frameType: 'effect',
+            typeFlags: ['Monster', 'Effect'],
+            atk: 1200,
+            def: 800,
+            level: 3,
+          },
+        ],
+      });
+
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      expect(state.activePrompt?.kind).toBe('idle');
+      if (state.activePrompt?.kind !== 'idle') return;
+      const actIdx = state.activePrompt.actions.activatable.findIndex((c) => c.code === 99000001);
+      expect(actIdx).toBeGreaterThanOrEqual(0);
+
+      let buf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'activate', index: actIdx }),
+      );
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      let sawSelectCard = false;
+      for (
+        let i = 0;
+        i < 8 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x08, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else if (state.activePrompt.kind === 'select_card') {
+          sawSelectCard = true;
+          expect(state.activePrompt.candidates.length).toBeGreaterThan(0);
+          expect(state.activePrompt.candidates[0]?.code).toBe(99000002);
+          buf = runtime.respond(encodePlayerResponse({ kind: 'select_card', indices: [0] }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      expect(sawSelectCard).toBe(true);
+      expect(state.players[0].hand).toHaveLength(5); // 5 - 1 spell + 1 searched monster
+      expect(state.players[0].hand.some((c) => c.code === 99000002)).toBe(true);
+      runtime.dispose();
+    },
+  );
+
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'executes SelectOption (MSG_SELECT_OPTION) cleanly',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: { locateFile: (path: string) => string }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+      });
+
+      const OPTION_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetCategory(CATEGORY_DRAW)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetOperation(s.activate)
+  c:RegisterEffect(e1)
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+  local op=Duel.SelectOption(tp,100,200)
+  if op==0 then
+    Duel.Draw(tp,1,REASON_EFFECT)
+  end
+end
+`;
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile('/scripts/constant.lua', MINIMAL_CONSTANT_LUA);
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c99000003.lua', OPTION_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      const deck = Array.from({ length: 40 }, () => 99000003);
+
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 9,
+        mode: 'goldfish',
+        main: deck,
+        extra: [],
+        cardCatalog: [
+          {
+            id: 99000003,
+            name: 'Test Option Spell',
+            frameType: 'spell',
+            typeFlags: ['Spell'],
+            atk: null,
+            def: null,
+            level: null,
+          },
+        ],
+      });
+
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      let buf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'activate', index: 0 }),
+      );
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      let sawOption = false;
+      for (
+        let i = 0;
+        i < 8 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x08, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else if (state.activePrompt.kind === 'select_option') {
+          sawOption = true;
+          expect(state.activePrompt.options).toEqual([100, 200]);
+          buf = runtime.respond(encodePlayerResponse({ kind: 'select_option', index: 0 }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      expect(sawOption).toBe(true);
+      expect(state.players[0].hand).toHaveLength(5); // 5 - 1 + 1 drawn
+      runtime.dispose();
+    },
+  );
+});

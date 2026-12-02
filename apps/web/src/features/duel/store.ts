@@ -23,9 +23,12 @@ export interface DuelStoreState {
   startDuel: (options: {
     deck: Deck;
     cardsById: ReadonlyMap<number, Card>;
+    setcodesById?: ReadonlyMap<number, ReadonlyArray<number>>;
     mode?: SoloMode;
     seed?: number;
     engineManifest?: EngineAssetsManifest;
+    baseUrl?: string;
+    wasmUrl?: string;
     transport?: DuelWorkerTransport;
   }) => void;
   respond: (choice: PlayerResponseChoice) => void;
@@ -46,7 +49,17 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
     set({ mode });
   },
 
-  startDuel({ deck, cardsById, mode, seed = 42, engineManifest, transport }) {
+  startDuel({
+    deck,
+    cardsById,
+    setcodesById,
+    mode,
+    seed = 42,
+    engineManifest,
+    baseUrl,
+    wasmUrl = '/wasm/ocgcore.mjs',
+    transport,
+  }) {
     get().client?.dispose();
 
     const activeMode = mode ?? get().mode;
@@ -100,13 +113,23 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
     const uniqueIds = Array.from(new Set([...deck.main, ...deck.extra]));
     const cardCatalog = uniqueIds.map((id) => {
       const card = cardsById.get(id);
+      const setcodes = card?.setcodes ?? setcodesById?.get(id);
       return {
         id,
+        alias: card?.alias ?? null,
+        ...(setcodes !== undefined && setcodes.length > 0 ? { setcodes } : {}),
         name: card?.name ?? `Card #${String(id)}`,
         frameType: card?.frameType ?? 'normal',
+        typeFlags: card?.typeFlags ?? [],
+        attribute: card?.attribute ?? null,
+        race: card?.race ?? null,
         atk: typeof card?.atk === 'number' ? card.atk : null,
         def: typeof card?.def === 'number' ? card.def : null,
         level: card?.level ?? null,
+        rank: card?.rank ?? null,
+        linkRating: card?.linkRating ?? null,
+        linkMarkers: card?.linkMarkers ?? [],
+        pendulumScale: card?.pendulumScale ?? null,
       };
     });
 
@@ -117,6 +140,8 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
       main: [...deck.main],
       extra: [...deck.extra],
       cardCatalog,
+      ...(baseUrl !== undefined ? { baseUrl } : {}),
+      wasmUrl,
       ...(engineManifest !== undefined ? { engineManifest } : {}),
     });
   },

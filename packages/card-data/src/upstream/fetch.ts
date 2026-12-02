@@ -10,12 +10,17 @@ const execFileAsync = promisify(execFile);
 
 export const BABEL_CDB_REPO = 'https://github.com/ProjectIgnis/BabelCDB.git';
 export const LFLISTS_REPO = 'https://github.com/ProjectIgnis/LFLists.git';
+export const CARD_SCRIPTS_REPO = 'https://github.com/ProjectIgnis/CardScripts.git';
 export const YGOPRODECK_API_URL = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
 
 export interface UpstreamSnapshot {
   babelCdbSha: string;
   lfListsSha: string;
+  cardScriptsSha: string;
   cdbFilePaths: string[];
+  primaryCdbBuffer?: Buffer;
+  coreScripts: Record<string, string>;
+  cardScripts: Map<number, string>;
   tcgLfListContent: string;
   ocgLfListContent: string;
   ygoProDeckCards: YgoProDeckCardEntry[];
@@ -65,17 +70,52 @@ export function selectOfficialCdbFiles(entries: ReadonlyArray<string>): string[]
   return [...main, ...releases, ...prereleases];
 }
 
+async function collectLuaScripts(
+  scriptsRoot: string,
+): Promise<{ coreScripts: Record<string, string>; cardScripts: Map<number, string> }> {
+  const coreScripts: Record<string, string> = {};
+  const cardScripts = new Map<number, string>();
+
+  const rootEntries = await readdir(scriptsRoot, { withFileTypes: true });
+  for (const entry of rootEntries) {
+    if (entry.isFile() && entry.name.endsWith('.lua')) {
+      coreScripts[entry.name] = await readFile(join(scriptsRoot, entry.name), 'utf8');
+    }
+  }
+
+  const officialDir = join(scriptsRoot, 'official');
+  try {
+    const officialEntries = await readdir(officialDir, { withFileTypes: true });
+    for (const entry of officialEntries) {
+      if (!entry.isFile() || !entry.name.endsWith('.lua')) continue;
+      const match = /^c(\d+)\.lua$/u.exec(entry.name);
+      if (match?.[1] !== undefined) {
+        const cardId = Number(match[1]);
+        cardScripts.set(cardId, await readFile(join(officialDir, entry.name), 'utf8'));
+      } else {
+        coreScripts[entry.name] = await readFile(join(officialDir, entry.name), 'utf8');
+      }
+    }
+  } catch {
+    // Some CardScripts layouts keep card scripts at root instead of official/
+  }
+
+  return { coreScripts, cardScripts };
+}
+
 export async function fetchUpstreamSnapshot(
   fetchImpl: typeof fetch = fetch,
 ): Promise<UpstreamSnapshot> {
   const workDir = await mkdtemp(join(tmpdir(), 'ygo-gaia-upstream-'));
   const babelDir = join(workDir, 'BabelCDB');
   const lfListsDir = join(workDir, 'LFLists');
+  const scriptsDir = join(workDir, 'CardScripts');
 
   try {
-    const [babelCdbSha, lfListsSha, ygoProDeckCards] = await Promise.all([
+    const [babelCdbSha, lfListsSha, cardScriptsSha, ygoProDeckCards] = await Promise.all([
       cloneShallow(BABEL_CDB_REPO, babelDir),
       cloneShallow(LFLISTS_REPO, lfListsDir),
+      cloneShallow(CARD_SCRIPTS_REPO, scriptsDir),
       fetchYgoProDeckCatalog(fetchImpl),
     ]);
 
@@ -86,15 +126,22 @@ export async function fetchUpstreamSnapshot(
       throw new Error('No official .cdb files found in ProjectIgnis/BabelCDB');
     }
 
-    const [tcgLfListContent, ocgLfListContent] = await Promise.all([
-      readFile(join(lfListsDir, '0TCG.lflist.conf'), 'utf8'),
-      readFile(join(lfListsDir, 'OCG.lflist.conf'), 'utf8'),
-    ]);
+    const [tcgLfListContent, ocgLfListContent, primaryCdbBuffer, collectedScripts] =
+      await Promise.all([
+        readFile(join(lfListsDir, '0TCG.lflist.conf'), 'utf8'),
+        readFile(join(lfListsDir, 'OCG.lflist.conf'), 'utf8'),
+        cdbFilePaths[0] !== undefined ? readFile(cdbFilePaths[0]) : Promise.resolve(undefined),
+        collectLuaScripts(scriptsDir),
+      ]);
 
     return {
       babelCdbSha,
       lfListsSha,
+      cardScriptsSha,
       cdbFilePaths,
+      ...(primaryCdbBuffer !== undefined ? { primaryCdbBuffer } : {}),
+      coreScripts: collectedScripts.coreScripts,
+      cardScripts: collectedScripts.cardScripts,
       tcgLfListContent,
       ocgLfListContent,
       ygoProDeckCards,

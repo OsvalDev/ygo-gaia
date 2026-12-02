@@ -61,6 +61,14 @@ export class BinaryReader {
     return val;
   }
 
+  readUint64AsNumber(): number {
+    this.ensure(8);
+    const low = this.view.getUint32(this.offset, true);
+    const high = this.view.getUint32(this.offset + 4, true);
+    this.offset += 8;
+    return high * 0x1_0000_0000 + low;
+  }
+
   readBytes(length: number): Uint8Array {
     this.ensure(length);
     const slice = this.bytes.slice(this.offset, this.offset + length);
@@ -118,6 +126,16 @@ export class BinaryWriter {
     this.ensureCapacity(4);
     this.view.setInt32(this.length, value, true);
     this.length += 4;
+    return this;
+  }
+
+  writeUint64(value: number): this {
+    this.ensureCapacity(8);
+    const low = value >>> 0;
+    const high = Math.floor(value / 0x1_0000_0000) >>> 0;
+    this.view.setUint32(this.length, low, true);
+    this.view.setUint32(this.length + 4, high, true);
+    this.length += 8;
     return this;
   }
 

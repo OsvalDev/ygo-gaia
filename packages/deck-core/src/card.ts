@@ -38,6 +38,7 @@ export interface CardImageKeys {
 export interface Card {
   id: number;
   alias: number | null;
+  setcodes?: number[];
   name: string;
   desc: string;
   typeFlags: string[];

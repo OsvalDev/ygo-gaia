@@ -57,7 +57,13 @@ describe('encodePlayerResponse', () => {
     expect(new BinaryReader(cardCancel as Uint8Array).readInt32()).toBe(-1);
 
     const tribute = encodePlayerResponse({ kind: 'select_tribute', indices: [0, 2] }) as Uint8Array;
-    expect(Array.from(tribute)).toEqual([2, 0, 2]);
+    const tributeReader = new BinaryReader(tribute);
+    expect([
+      tributeReader.readInt32(),
+      tributeReader.readInt32(),
+      tributeReader.readInt32(),
+      tributeReader.readInt32(),
+    ]).toEqual([0, 2, 0, 2]);
 
     const place = encodePlayerResponse({
       kind: 'select_place',
@@ -66,7 +72,10 @@ describe('encodePlayerResponse', () => {
     expect(Array.from(place)).toEqual([0, LOCATION.MZONE, 2]);
 
     const sum = encodePlayerResponse({ kind: 'select_sum', indices: [1] }) as Uint8Array;
-    expect(Array.from(sum)).toEqual([1, 1]);
+    const sumReader = new BinaryReader(sum);
+    expect([sumReader.readInt32(), sumReader.readInt32(), sumReader.readInt32()]).toEqual([
+      0, 1, 1,
+    ]);
 
     const unselectCancel = encodePlayerResponse({
       kind: 'select_unselect_card',
@@ -78,6 +87,11 @@ describe('encodePlayerResponse', () => {
       kind: 'select_unselect_card',
       index: 3,
     }) as Uint8Array;
-    expect(Array.from(unselectPick)).toEqual([1, 3]);
+    const unselectReader = new BinaryReader(unselectPick);
+    expect([
+      unselectReader.readInt32(),
+      unselectReader.readInt32(),
+      unselectReader.readInt32(),
+    ]).toEqual([0, 1, 3]);
   });
 });
