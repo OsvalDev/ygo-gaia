@@ -81,24 +81,34 @@ async function run(): Promise<void> {
   let ygoProDeckCards: YgoProDeckCardEntry[];
   let babelCdbSha = 'fixture-babelcdb';
   let lfListsSha = 'fixture-lflists';
+  let cardScriptsSha = 'fixture-cardscripts';
+  let coreScripts: Record<string, string> = {};
+  let cardScripts = new Map<number, string>();
+  let primaryCdbBuffer: Buffer | undefined;
   let cleanup: (() => Promise<void>) | undefined;
 
   if (options.fixtures) {
-    const [rawJson, tcgText, ocgText, ygoJson] = await Promise.all([
+    const [rawJson, tcgText, ocgText, ygoJson, coreScriptsRaw] = await Promise.all([
       readFile(resolve(fixturesDir, 'raw-cards.json'), 'utf8'),
       readFile(resolve(fixturesDir, '0TCG.lflist.conf'), 'utf8'),
       readFile(resolve(fixturesDir, '1OCG.lflist.conf'), 'utf8'),
       readFile(resolve(fixturesDir, 'ygoprodeck.json'), 'utf8'),
+      readFile(resolve(fixturesDir, 'core-scripts.fixture.json'), 'utf8'),
     ]);
     rawRows = JSON.parse(rawJson) as RawCdbRow[];
     tcgLfListContent = tcgText;
     ocgLfListContent = ocgText;
     ygoProDeckCards = (JSON.parse(ygoJson) as { data: YgoProDeckCardEntry[] }).data;
+    coreScripts = JSON.parse(coreScriptsRaw) as Record<string, string>;
   } else {
     const snapshot = await fetchUpstreamSnapshot();
     cleanup = snapshot.cleanup;
     babelCdbSha = snapshot.babelCdbSha;
     lfListsSha = snapshot.lfListsSha;
+    cardScriptsSha = snapshot.cardScriptsSha;
+    coreScripts = snapshot.coreScripts;
+    cardScripts = snapshot.cardScripts;
+    primaryCdbBuffer = snapshot.primaryCdbBuffer;
     rawRows = readCdbFiles(snapshot.cdbFilePaths);
     tcgLfListContent = snapshot.tcgLfListContent;
     ocgLfListContent = snapshot.ocgLfListContent;
@@ -178,6 +188,10 @@ async function run(): Promise<void> {
       babelCdbSha,
       lfListsSha,
       generatedAt,
+      engineScripts: {
+        coreScripts,
+        cardScriptsSha,
+      },
       ...(upcomingBanlist !== undefined ? { upcomingBanlist } : {}),
     });
 
@@ -204,6 +218,15 @@ async function run(): Promise<void> {
           passcodes: finalPasscodes,
         },
         newImages,
+        ...(bundle.serializedCoreScripts !== undefined
+          ? {
+              engineAssets: {
+                ...(primaryCdbBuffer !== undefined ? { cdbBuffer: primaryCdbBuffer } : {}),
+                serializedCoreScripts: bundle.serializedCoreScripts,
+                cardScripts,
+              },
+            }
+          : {}),
       });
       console.log(
         JSON.stringify({
