@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -62,10 +62,14 @@ describe('OcgCoreWasmRuntime (real ocgcore.wasm + Lua execution)', () => {
     'boots real ocgcore.wasm and executes c55144522.lua (Pot of Greed draws 2 cards)',
     async () => {
       const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
-        default: (opts: { locateFile: (path: string) => string }) => Promise<OcgCoreModuleLike>;
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
       };
       const mod = await modFactory.default({
         locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
       });
 
       mod.FS.mkdirTree('/scripts');
@@ -150,10 +154,14 @@ describe('OcgCoreWasmRuntime (real ocgcore.wasm + Lua execution)', () => {
     'executes archetype searcher (IsSetCard + SelectMatchingCard + MSG_SELECT_CARD)',
     async () => {
       const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
-        default: (opts: { locateFile: (path: string) => string }) => Promise<OcgCoreModuleLike>;
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
       };
       const mod = await modFactory.default({
         locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
       });
 
       const SEARCHER_LUA = `
@@ -283,10 +291,14 @@ end
     'executes SelectOption (MSG_SELECT_OPTION) cleanly',
     async () => {
       const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
-        default: (opts: { locateFile: (path: string) => string }) => Promise<OcgCoreModuleLike>;
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
       };
       const mod = await modFactory.default({
         locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
       });
 
       const OPTION_LUA = `
