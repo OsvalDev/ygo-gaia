@@ -11,6 +11,7 @@ export * from './protocol/binary.js';
 export * from './protocol/constants.js';
 export * from './protocol/encoder.js';
 export * from './protocol/parser.js';
+export * from './protocol/query.js';
 export * from './protocol/types.js';
 export * from './state/reducer.js';
 export * from './state/types.js';

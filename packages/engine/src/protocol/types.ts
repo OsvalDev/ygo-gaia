@@ -1,5 +1,7 @@
 /** Strongly typed ocgcore messages and player response choices (zero any). */
 
+import type { QueriedFieldCardStats } from './query.js';
+
 export interface CardLocationRef {
   controller: number;
   location: number;
@@ -214,6 +216,12 @@ export type EngineMessage =
   | { type: 'recover'; player: number; amount: number }
   | { type: 'pay_lpcost'; player: number; amount: number }
   | { type: 'lp_update'; player: number; lp: number }
+  | {
+      type: 'field_stats';
+      player: 0 | 1;
+      location: number;
+      cards: ReadonlyArray<QueriedFieldCardStats>;
+    }
   | { type: 'prompt'; prompt: EnginePrompt }
   | { type: 'unknown'; msgId: number; rawLength: number };
 

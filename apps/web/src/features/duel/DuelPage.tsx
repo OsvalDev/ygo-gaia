@@ -142,8 +142,8 @@ export function DuelPage() {
   const inspectedCard = inspectedCardCode !== null ? cardsById.get(inspectedCardCode) : undefined;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-500/30 bg-[#0b1022] p-3 text-slate-100">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-[#0b1022] px-3 py-1.5 text-slate-100">
         <div>
           <h1 className="text-lg font-bold text-cyan-100">Solo Duel (Engine)</h1>
           <p className="text-xs text-slate-300">
@@ -263,7 +263,7 @@ export function DuelPage() {
         </div>
       )}
 
-      <div className="grid items-start gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid items-stretch gap-2.5 lg:h-[calc(100dvh-118px)] lg:grid-cols-[240px_minmax(0,1fr)] lg:overflow-hidden">
         <CardPreviewSidebar
           card={inspectedCard}
           cardCode={inspectedCardCode}
@@ -271,7 +271,7 @@ export function DuelPage() {
           chain={board.chain}
           cardsById={cardsById}
         />
-        <div className="space-y-3">
+        <div className="min-h-0">
           <DuelBoardView
             board={board}
             cardsById={cardsById}
@@ -279,16 +279,17 @@ export function DuelPage() {
             onInspectCard={setInspectedCardCode}
             onRespond={respond}
           />
-          <DuelPromptPanel
-            prompt={board.activePrompt}
-            cardsById={cardsById}
-            onRespond={respond}
-            onInspectCard={setInspectedCardCode}
-          />
         </div>
       </div>
 
-      <p className="text-xs text-[var(--text-muted)]">
+      <DuelPromptPanel
+        prompt={board.activePrompt}
+        cardsById={cardsById}
+        onRespond={respond}
+        onInspectCard={setInspectedCardCode}
+      />
+
+      <p className="text-[10px] leading-tight text-[var(--text-muted)]">
         Rules engine powered by{' '}
         <a
           href="https://github.com/edo9300/ygopro-core"

@@ -7,7 +7,7 @@ import {
   type PlayerResponseChoice,
   type SoloMode,
 } from '@ygo-gaia/engine';
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { CardArtwork, CardBack } from './CardArtwork.js';
 
@@ -176,8 +176,53 @@ function ZoneCell({
   const isDefense = slot?.position === 'defense';
   const hasActions = actions.length > 0;
 
+  const displayAtk = slot && !isFaceDown && card ? (slot.currentAtk ?? card.atk) : null;
+  const displayDef = slot && !isFaceDown && card ? (slot.currentDef ?? card.def) : null;
+  const atkTrend =
+    displayAtk !== null && card?.atk !== null && card?.atk !== undefined
+      ? displayAtk > card.atk
+        ? 'up'
+        : displayAtk < card.atk
+          ? 'down'
+          : 'same'
+      : 'same';
+  const defTrend =
+    displayDef !== null && card?.def !== null && card?.def !== undefined
+      ? displayDef > card.def
+        ? 'up'
+        : displayDef < card.def
+          ? 'down'
+          : 'same'
+      : 'same';
+
+  const displayLevel =
+    slot && !isFaceDown && card
+      ? slot.currentLevel !== undefined && slot.currentLevel > 0
+        ? slot.currentLevel
+        : card.level
+      : null;
+  const displayRank =
+    slot && !isFaceDown && card
+      ? slot.currentRank !== undefined && slot.currentRank > 0
+        ? slot.currentRank
+        : card.rank
+      : null;
+  const levelChanged =
+    displayLevel !== null &&
+    card?.level !== null &&
+    card?.level !== undefined &&
+    displayLevel !== card.level;
+  const rankChanged =
+    displayRank !== null &&
+    card?.rank !== null &&
+    card?.rank !== undefined &&
+    displayRank !== card.rank;
+
   return (
-    <div className="relative flex aspect-[59/86] w-full items-center justify-center">
+    <div
+      className="relative flex aspect-[59/86] w-full items-center justify-center"
+      data-card-action-anchor="true"
+    >
       <button
         type="button"
         aria-label={
@@ -229,12 +274,47 @@ function ZoneCell({
         ) : null}
       </button>
 
-      {slot && !isFaceDown && card && card.atk !== null && (
+      {slot && !isFaceDown && card && (displayLevel !== null || displayRank !== null) && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-1 left-1 rounded px-1 font-mono text-[9px] font-bold ${
+            levelChanged || rankChanged
+              ? 'bg-cyan-950/90 text-cyan-300 ring-1 ring-cyan-400/70'
+              : 'bg-black/80 text-amber-200'
+          }`}
+        >
+          {displayRank !== null ? `R.${String(displayRank)}` : `Lv.${String(displayLevel)}`}
+        </span>
+      )}
+
+      {slot && !isFaceDown && card && displayAtk !== null && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute right-1 bottom-1 left-1 rounded bg-black/80 px-1 text-center font-mono text-[9px] font-bold text-amber-200"
         >
-          {formatCardStat(card.atk)}/{formatCardStat(card.def)}
+          <span
+            className={
+              atkTrend === 'up'
+                ? 'text-emerald-300'
+                : atkTrend === 'down'
+                  ? 'text-rose-400'
+                  : 'text-amber-200'
+            }
+          >
+            {formatCardStat(displayAtk)}
+          </span>
+          /
+          <span
+            className={
+              defTrend === 'up'
+                ? 'text-emerald-300'
+                : defTrend === 'down'
+                  ? 'text-rose-400'
+                  : 'text-amber-200'
+            }
+          >
+            {formatCardStat(displayDef)}
+          </span>
         </span>
       )}
 
@@ -263,12 +343,70 @@ function ZoneCell({
   );
 }
 
+interface PileAction {
+  readonly code: number;
+  readonly sequence: number;
+  readonly label: string;
+  readonly choice: PlayerResponseChoice;
+  readonly primary?: boolean;
+}
+
+function getActionsForPile(
+  board: DuelBoardState,
+  controller: 0 | 1,
+  location: number,
+): PileAction[] {
+  const prompt = board.activePrompt;
+  const out: PileAction[] = [];
+
+  if (prompt?.kind === 'idle') {
+    const { actions } = prompt;
+    actions.specialSummonable.forEach((c, idx) => {
+      if (c.controller === controller && c.location === location) {
+        out.push({
+          code: c.code,
+          sequence: c.sequence,
+          label: 'Special Summon',
+          choice: { kind: 'idle', action: 'spsummon', index: idx },
+          primary: true,
+        });
+      }
+    });
+    actions.activatable.forEach((c, idx) => {
+      if (c.controller === controller && c.location === location) {
+        out.push({
+          code: c.code,
+          sequence: c.sequence,
+          label: 'Activate',
+          choice: { kind: 'idle', action: 'activate', index: idx },
+          primary: true,
+        });
+      }
+    });
+  } else if (prompt?.kind === 'battle') {
+    prompt.actions.activatable.forEach((c, idx) => {
+      if (c.controller === controller && c.location === location) {
+        out.push({
+          code: c.code,
+          sequence: c.sequence,
+          label: 'Activate',
+          choice: { kind: 'battle', action: 'activate', index: idx },
+          primary: true,
+        });
+      }
+    });
+  }
+
+  return out;
+}
+
 function PileCell({
   label,
   count,
   topSlot,
   cardsById,
   isDeckStack,
+  hasActions,
   onClick,
 }: {
   readonly label: string;
@@ -276,6 +414,7 @@ function PileCell({
   readonly topSlot?: DuelCardSlot | null;
   readonly cardsById: ReadonlyMap<number, Card>;
   readonly isDeckStack?: boolean;
+  readonly hasActions?: boolean;
   readonly onClick?: () => void;
 }) {
   const topCard = topSlot ? cardsById.get(topSlot.code) : undefined;
@@ -285,7 +424,11 @@ function PileCell({
         type="button"
         onClick={onClick}
         aria-label={`${label} ${String(count)}`}
-        className="flex h-full w-full flex-col items-center justify-center rounded border border-cyan-400/35 bg-[#070b1a]/80 p-0.5 text-[10px] text-slate-300 hover:border-cyan-300/70"
+        className={`flex h-full w-full flex-col items-center justify-center rounded border bg-[#070b1a]/80 p-0.5 text-[10px] text-slate-300 ${
+          hasActions
+            ? 'cursor-pointer border-amber-400/80 ring-1 ring-amber-400/60 hover:border-amber-300'
+            : 'border-cyan-400/35 hover:border-cyan-300/70'
+        }`}
       >
         {isDeckStack && count > 0 ? (
           <CardBack />
@@ -313,8 +456,67 @@ export function DuelBoardView({
   onInspectCard,
   onRespond,
 }: DuelBoardViewProps) {
-  const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
-  const [openPile, setOpenPile] = useState<{ player: 0 | 1; kind: 'gy' | 'banished' } | null>(null);
+  const [menuState, setMenuState] = useState<{
+    promptRef: DuelBoardState['activePrompt'];
+    key: string | null;
+  }>({ promptRef: null, key: null });
+  const openMenuKey = menuState.promptRef === board.activePrompt ? menuState.key : null;
+  const setOpenMenuKey = (updater: string | null | ((prev: string | null) => string | null)) => {
+    setMenuState((prev) => {
+      const current = prev.promptRef === board.activePrompt ? prev.key : null;
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return { promptRef: board.activePrompt, key: next };
+    });
+  };
+  const [openPile, setOpenPile] = useState<{
+    player: 0 | 1;
+    kind: 'gy' | 'banished' | 'extra';
+  } | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const pileDialogRef = useRef<HTMLDialogElement>(null);
+  const pileTitleId = useId();
+
+  useEffect(() => {
+    if (openMenuKey === null) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && !target.closest('[data-card-action-anchor="true"]')) {
+        setOpenMenuKey(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenMenuKey(null);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenuKey]);
+
+  useEffect(() => {
+    const dialog = pileDialogRef.current;
+    if (!dialog || openPile === null) return;
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+    return () => {
+      if (dialog.open) {
+        if (typeof dialog.close === 'function') {
+          dialog.close();
+        } else {
+          dialog.removeAttribute('open');
+        }
+      }
+    };
+  }, [openPile]);
 
   const playerZones = board.players[0];
   const oppZones = board.players[1];
@@ -322,17 +524,40 @@ export function DuelBoardView({
   const p0LpPct = Math.max(0, Math.min(100, (board.lp[0] / 8000) * 100));
   const p1LpPct = Math.max(0, Math.min(100, (board.lp[1] / 8000) * 100));
 
+  const p0ExtraActions = getActionsForPile(board, 0, LOCATION.EXTRA);
+  const p0GyActions = getActionsForPile(board, 0, LOCATION.GRAVE);
+  const p0BanishedActions = getActionsForPile(board, 0, LOCATION.REMOVED);
+
+  const canBattlePhase =
+    board.activePrompt?.kind === 'idle' && board.activePrompt.actions.canBattlePhase;
+  const canMainPhase2 =
+    board.activePrompt?.kind === 'battle' && board.activePrompt.actions.canMainPhase2;
+  const canEndPhase =
+    (board.activePrompt?.kind === 'idle' || board.activePrompt?.kind === 'battle') &&
+    board.activePrompt.actions.canEndPhase;
+
   const inspectedPileCards =
     openPile === null
       ? null
       : openPile.kind === 'gy'
         ? board.players[openPile.player].gy
-        : board.players[openPile.player].banished;
+        : openPile.kind === 'banished'
+          ? board.players[openPile.player].banished
+          : null;
+
+  const inspectedPileActions =
+    openPile === null || openPile.player !== 0
+      ? []
+      : openPile.kind === 'extra'
+        ? p0ExtraActions
+        : openPile.kind === 'gy'
+          ? p0GyActions
+          : p0BanishedActions;
 
   return (
-    <div className="space-y-3">
+    <div ref={boardRef} className="flex flex-col gap-2 lg:h-full lg:min-h-0">
       {/* Top LP & Phase HUD */}
-      <div className="grid items-center gap-2 rounded-lg border border-cyan-500/30 bg-[#090e21] p-2.5 text-slate-100 sm:grid-cols-[1fr_auto_1fr]">
+      <div className="grid shrink-0 items-center gap-2 rounded-lg border border-cyan-500/30 bg-[#090e21] p-2 text-slate-100 sm:grid-cols-[1fr_auto_1fr]">
         <div>
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="text-cyan-200">Player 1</span>
@@ -350,7 +575,7 @@ export function DuelBoardView({
           <div className="text-[11px] font-semibold tracking-wider text-cyan-200 uppercase">
             Turn {board.turn} · {phaseTitle(board.phase)}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-center gap-1">
             {PHASES.map((p) => (
               <span
                 key={p}
@@ -363,6 +588,42 @@ export function DuelBoardView({
                 {p}
               </span>
             ))}
+            {canBattlePhase && (
+              <button
+                type="button"
+                onClick={() => {
+                  onRespond({ kind: 'idle', action: 'to_bp' });
+                }}
+                className="ml-1 rounded border border-cyan-400/60 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/35"
+              >
+                Enter Battle Phase
+              </button>
+            )}
+            {canMainPhase2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onRespond({ kind: 'battle', action: 'to_mp2' });
+                }}
+                className="ml-1 rounded border border-cyan-400/60 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/35"
+              >
+                Main Phase 2
+              </button>
+            )}
+            {canEndPhase && (
+              <button
+                type="button"
+                onClick={() => {
+                  onRespond({
+                    kind: board.activePrompt?.kind === 'battle' ? 'battle' : 'idle',
+                    action: 'to_ep',
+                  });
+                }}
+                className="ml-1 rounded border border-rose-400/60 bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold text-rose-200 hover:bg-rose-500/35"
+              >
+                End Turn
+              </button>
+            )}
           </div>
         </div>
 
@@ -383,331 +644,307 @@ export function DuelBoardView({
       </div>
 
       {/* EDOPro Playmat */}
-      <div className="space-y-2 rounded-xl border border-cyan-500/40 bg-gradient-to-b from-[#090d1f] via-[#171133] to-[#090d1f] p-3 text-slate-100 shadow-2xl">
-        {/* Opponent Field (mirrored 7-column grid) */}
-        <section aria-label="Opponent Field" className="space-y-1.5">
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-            <PileCell
-              label="Opp Deck"
-              count={oppZones.mainDeckCount}
-              cardsById={cardsById}
-              isDeckStack
-            />
-            {[4, 3, 2, 1, 0].map((seq) => (
-              <ZoneCell
-                key={`opp-stz-${String(seq)}`}
-                label={`Opp STZ ${String(seq + 1)}`}
-                slot={oppZones.stz[seq] ?? null}
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-cyan-500/40 bg-gradient-to-b from-[#090d1f] via-[#171133] to-[#090d1f] p-2.5 text-slate-100 shadow-2xl">
+        <div className="mx-auto w-full max-w-[440px] space-y-1 xl:max-w-[500px]">
+          {/* Opponent Field (mirrored 7-column grid) */}
+          <section aria-label="Opponent Field" className="space-y-1.5">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <PileCell
+                label="Opp Deck"
+                count={oppZones.mainDeckCount}
                 cardsById={cardsById}
-                selectable={isZoneSelectable(board, 1, LOCATION.SZONE, seq)}
+                isDeckStack
+              />
+              {[4, 3, 2, 1, 0].map((seq) => (
+                <ZoneCell
+                  key={`opp-stz-${String(seq)}`}
+                  label={`Opp STZ ${String(seq + 1)}`}
+                  slot={oppZones.stz[seq] ?? null}
+                  cardsById={cardsById}
+                  selectable={isZoneSelectable(board, 1, LOCATION.SZONE, seq)}
+                  actions={[]}
+                  isOpenMenu={false}
+                  onToggleMenu={() => {}}
+                  onSelectPlace={() => {
+                    onRespond({
+                      kind: 'select_place',
+                      places: [{ player: 1, location: LOCATION.SZONE, sequence: seq }],
+                    });
+                  }}
+                  onInspectCard={onInspectCard}
+                  onRespond={onRespond}
+                />
+              ))}
+              <PileCell
+                label="Opp Extra"
+                count={oppZones.extraDeckCount}
+                cardsById={cardsById}
+                isDeckStack
+              />
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <PileCell
+                label="Opp GY"
+                count={oppZones.gy.length}
+                topSlot={oppZones.gy[oppZones.gy.length - 1] ?? null}
+                cardsById={cardsById}
+                onClick={() => {
+                  setOpenPile((prev) =>
+                    prev?.player === 1 && prev.kind === 'gy' ? null : { player: 1, kind: 'gy' },
+                  );
+                }}
+              />
+              {[4, 3, 2, 1, 0].map((seq) => (
+                <ZoneCell
+                  key={`opp-mmz-${String(seq)}`}
+                  label={`Opp MMZ ${String(seq + 1)}`}
+                  slot={oppZones.mmz[seq] ?? null}
+                  cardsById={cardsById}
+                  selectable={isZoneSelectable(board, 1, LOCATION.MZONE, seq)}
+                  actions={[]}
+                  isOpenMenu={false}
+                  onToggleMenu={() => {}}
+                  onSelectPlace={() => {
+                    onRespond({
+                      kind: 'select_place',
+                      places: [{ player: 1, location: LOCATION.MZONE, sequence: seq }],
+                    });
+                  }}
+                  onInspectCard={onInspectCard}
+                  onRespond={onRespond}
+                />
+              ))}
+              <ZoneCell
+                label="Opp Field"
+                slot={oppZones.field}
+                cardsById={cardsById}
+                selectable={isZoneSelectable(board, 1, LOCATION.SZONE, 5)}
                 actions={[]}
                 isOpenMenu={false}
                 onToggleMenu={() => {}}
                 onSelectPlace={() => {
                   onRespond({
                     kind: 'select_place',
-                    places: [{ player: 1, location: LOCATION.SZONE, sequence: seq }],
+                    places: [{ player: 1, location: LOCATION.SZONE, sequence: 5 }],
                   });
                 }}
                 onInspectCard={onInspectCard}
                 onRespond={onRespond}
               />
-            ))}
-            <PileCell
-              label="Opp Extra"
-              count={oppZones.extraDeckCount}
-              cardsById={cardsById}
-              isDeckStack
-            />
-          </div>
+            </div>
+          </section>
 
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-            <PileCell
-              label="Opp GY"
-              count={oppZones.gy.length}
-              topSlot={oppZones.gy[oppZones.gy.length - 1] ?? null}
-              cardsById={cardsById}
-              onClick={() => {
-                setOpenPile((prev) =>
-                  prev?.player === 1 && prev.kind === 'gy' ? null : { player: 1, kind: 'gy' },
-                );
-              }}
-            />
-            {[4, 3, 2, 1, 0].map((seq) => (
-              <ZoneCell
-                key={`opp-mmz-${String(seq)}`}
-                label={`Opp MMZ ${String(seq + 1)}`}
-                slot={oppZones.mmz[seq] ?? null}
-                cardsById={cardsById}
-                selectable={isZoneSelectable(board, 1, LOCATION.MZONE, seq)}
-                actions={[]}
-                isOpenMenu={false}
-                onToggleMenu={() => {}}
-                onSelectPlace={() => {
-                  onRespond({
-                    kind: 'select_place',
-                    places: [{ player: 1, location: LOCATION.MZONE, sequence: seq }],
-                  });
-                }}
-                onInspectCard={onInspectCard}
-                onRespond={onRespond}
-              />
-            ))}
-            <ZoneCell
-              label="Opp Field"
-              slot={oppZones.field}
-              cardsById={cardsById}
-              selectable={isZoneSelectable(board, 1, LOCATION.SZONE, 5)}
-              actions={[]}
-              isOpenMenu={false}
-              onToggleMenu={() => {}}
-              onSelectPlace={() => {
-                onRespond({
-                  kind: 'select_place',
-                  places: [{ player: 1, location: LOCATION.SZONE, sequence: 5 }],
-                });
-              }}
-              onInspectCard={onInspectCard}
-              onRespond={onRespond}
-            />
-          </div>
-        </section>
-
-        {/* Extra Monster Zones & Phase Banner */}
-        <div className="grid grid-cols-7 items-center gap-1.5 py-0.5 sm:gap-2">
-          <div className="text-center text-[10px] text-slate-400">
-            <button
-              type="button"
-              onClick={() => {
-                setOpenPile((prev) =>
-                  prev?.player === 1 && prev.kind === 'banished'
-                    ? null
-                    : { player: 1, kind: 'banished' },
-                );
-              }}
-              className="rounded border border-cyan-500/30 bg-[#070b1a] px-1.5 py-0.5 hover:border-cyan-400"
-            >
-              Opp Ban: {oppZones.banished.length}
-            </button>
-          </div>
-          <div />
-          <ZoneCell
-            label="EMZ 1"
-            slot={playerZones.emz[0] ?? oppZones.emz[1] ?? null}
-            cardsById={cardsById}
-            selectable={isZoneSelectable(board, 0, LOCATION.MZONE, 5)}
-            actions={getActionsForLocation(board, 0, LOCATION.MZONE, 5)}
-            isOpenMenu={openMenuKey === 'p0-emz-0'}
-            onToggleMenu={() => {
-              setOpenMenuKey((k) => (k === 'p0-emz-0' ? null : 'p0-emz-0'));
-            }}
-            onSelectPlace={() => {
-              onRespond({
-                kind: 'select_place',
-                places: [{ player: 0, location: LOCATION.MZONE, sequence: 5 }],
-              });
-            }}
-            onInspectCard={onInspectCard}
-            onRespond={onRespond}
-          />
-          <div className="text-center">
-            {board.activePrompt?.kind === 'select_place' ? (
-              <span className="inline-block rounded bg-cyan-500/25 px-2 py-1 text-[10px] font-bold text-cyan-200 ring-1 ring-cyan-400">
-                Click a glowing zone
-              </span>
-            ) : (
-              <span className="text-xs font-bold tracking-wide text-white/80">
-                {phaseTitle(board.phase)}
-              </span>
-            )}
-          </div>
-          <ZoneCell
-            label="EMZ 2"
-            slot={playerZones.emz[1] ?? oppZones.emz[0] ?? null}
-            cardsById={cardsById}
-            selectable={isZoneSelectable(board, 0, LOCATION.MZONE, 6)}
-            actions={getActionsForLocation(board, 0, LOCATION.MZONE, 6)}
-            isOpenMenu={openMenuKey === 'p0-emz-1'}
-            onToggleMenu={() => {
-              setOpenMenuKey((k) => (k === 'p0-emz-1' ? null : 'p0-emz-1'));
-            }}
-            onSelectPlace={() => {
-              onRespond({
-                kind: 'select_place',
-                places: [{ player: 0, location: LOCATION.MZONE, sequence: 6 }],
-              });
-            }}
-            onInspectCard={onInspectCard}
-            onRespond={onRespond}
-          />
-          <div />
-          <div className="text-center text-[10px] text-slate-400">
-            <button
-              type="button"
-              onClick={() => {
-                setOpenPile((prev) =>
-                  prev?.player === 0 && prev.kind === 'banished'
-                    ? null
-                    : { player: 0, kind: 'banished' },
-                );
-              }}
-              className="rounded border border-cyan-500/30 bg-[#070b1a] px-1.5 py-0.5 hover:border-cyan-400"
-            >
-              Banished: {playerZones.banished.length}
-            </button>
-          </div>
-        </div>
-
-        {/* Player Field (7-column grid) */}
-        <section aria-label="Player Field" className="space-y-1.5">
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-            <ZoneCell
-              label="Player Field"
-              slot={playerZones.field}
-              cardsById={cardsById}
-              selectable={isZoneSelectable(board, 0, LOCATION.SZONE, 5)}
-              actions={getActionsForLocation(board, 0, LOCATION.SZONE, 5)}
-              isOpenMenu={openMenuKey === 'p0-field'}
-              onToggleMenu={() => {
-                setOpenMenuKey((k) => (k === 'p0-field' ? null : 'p0-field'));
-              }}
-              onSelectPlace={() => {
-                onRespond({
-                  kind: 'select_place',
-                  places: [{ player: 0, location: LOCATION.SZONE, sequence: 5 }],
-                });
-              }}
-              onInspectCard={onInspectCard}
-              onRespond={onRespond}
-            />
-            {[0, 1, 2, 3, 4].map((seq) => {
-              const key = `p0-mmz-${String(seq)}`;
-              return (
-                <ZoneCell
-                  key={key}
-                  label={`Player MMZ ${String(seq + 1)}`}
-                  slot={playerZones.mmz[seq] ?? null}
-                  cardsById={cardsById}
-                  selectable={isZoneSelectable(board, 0, LOCATION.MZONE, seq)}
-                  actions={getActionsForLocation(board, 0, LOCATION.MZONE, seq)}
-                  isOpenMenu={openMenuKey === key}
-                  onToggleMenu={() => {
-                    setOpenMenuKey((k) => (k === key ? null : key));
-                  }}
-                  onSelectPlace={() => {
-                    onRespond({
-                      kind: 'select_place',
-                      places: [{ player: 0, location: LOCATION.MZONE, sequence: seq }],
-                    });
-                  }}
-                  onInspectCard={onInspectCard}
-                  onRespond={onRespond}
-                />
-              );
-            })}
-            <PileCell
-              label="Player GY"
-              count={playerZones.gy.length}
-              topSlot={playerZones.gy[playerZones.gy.length - 1] ?? null}
-              cardsById={cardsById}
-              onClick={() => {
-                setOpenPile((prev) =>
-                  prev?.player === 0 && prev.kind === 'gy' ? null : { player: 0, kind: 'gy' },
-                );
-              }}
-            />
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-            <PileCell
-              label="Player Extra"
-              count={playerZones.extraDeckCount}
-              cardsById={cardsById}
-              isDeckStack
-            />
-            {[0, 1, 2, 3, 4].map((seq) => {
-              const key = `p0-stz-${String(seq)}`;
-              return (
-                <ZoneCell
-                  key={key}
-                  label={`Player STZ ${String(seq + 1)}`}
-                  slot={playerZones.stz[seq] ?? null}
-                  cardsById={cardsById}
-                  selectable={isZoneSelectable(board, 0, LOCATION.SZONE, seq)}
-                  actions={getActionsForLocation(board, 0, LOCATION.SZONE, seq)}
-                  isOpenMenu={openMenuKey === key}
-                  pendulumMarker={seq === 0 ? 'left' : seq === 4 ? 'right' : undefined}
-                  onToggleMenu={() => {
-                    setOpenMenuKey((k) => (k === key ? null : key));
-                  }}
-                  onSelectPlace={() => {
-                    onRespond({
-                      kind: 'select_place',
-                      places: [{ player: 0, location: LOCATION.SZONE, sequence: seq }],
-                    });
-                  }}
-                  onInspectCard={onInspectCard}
-                  onRespond={onRespond}
-                />
-              );
-            })}
-            <PileCell
-              label="Player Deck"
-              count={playerZones.mainDeckCount}
-              cardsById={cardsById}
-              isDeckStack
-            />
-          </div>
-        </section>
-
-        {/* Pile Inspector (GY / Banished) */}
-        {openPile !== null && inspectedPileCards !== null && (
-          <div className="rounded border border-cyan-500/40 bg-[#070b18] p-2.5 text-xs">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-semibold text-cyan-200">
-                {openPile.player === 0 ? 'Player' : 'Opponent'}{' '}
-                {openPile.kind === 'gy' ? 'Graveyard' : 'Banished'} ({inspectedPileCards.length})
-              </span>
+          {/* Extra Monster Zones & Phase Banner */}
+          <div className="grid grid-cols-7 items-center gap-1.5 py-0.5 sm:gap-2">
+            <div className="text-center text-[10px] text-slate-400">
               <button
                 type="button"
                 onClick={() => {
-                  setOpenPile(null);
+                  setOpenPile((prev) =>
+                    prev?.player === 1 && prev.kind === 'banished'
+                      ? null
+                      : { player: 1, kind: 'banished' },
+                  );
                 }}
-                className="rounded border border-cyan-500/40 px-2 py-0.5 text-[11px] hover:bg-cyan-500/20"
+                className="rounded border border-cyan-500/30 bg-[#070b1a] px-1.5 py-0.5 hover:border-cyan-400"
               >
-                Close
+                Opp Ban: {oppZones.banished.length}
               </button>
             </div>
-            {inspectedPileCards.length === 0 ? (
-              <p className="text-slate-400">Empty.</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {inspectedPileCards.map((slot) => (
-                  <button
-                    key={slot.instanceId}
-                    type="button"
-                    onClick={() => {
-                      onInspectCard(slot.code);
-                    }}
-                    className="w-12 rounded border border-white/15 p-0.5 hover:border-cyan-400"
-                  >
-                    <CardArtwork card={cardsById.get(slot.code)} code={slot.code} />
-                  </button>
-                ))}
-              </div>
-            )}
+            <div />
+            <ZoneCell
+              label="EMZ 1"
+              slot={playerZones.emz[0] ?? oppZones.emz[1] ?? null}
+              cardsById={cardsById}
+              selectable={isZoneSelectable(board, 0, LOCATION.MZONE, 5)}
+              actions={getActionsForLocation(board, 0, LOCATION.MZONE, 5)}
+              isOpenMenu={openMenuKey === 'p0-emz-0'}
+              onToggleMenu={() => {
+                setOpenMenuKey((k) => (k === 'p0-emz-0' ? null : 'p0-emz-0'));
+              }}
+              onSelectPlace={() => {
+                onRespond({
+                  kind: 'select_place',
+                  places: [{ player: 0, location: LOCATION.MZONE, sequence: 5 }],
+                });
+              }}
+              onInspectCard={onInspectCard}
+              onRespond={onRespond}
+            />
+            <div className="text-center">
+              {board.activePrompt?.kind === 'select_place' ? (
+                <span className="inline-block rounded bg-cyan-500/25 px-2 py-1 text-[10px] font-bold text-cyan-200 ring-1 ring-cyan-400">
+                  Click a glowing zone
+                </span>
+              ) : (
+                <span className="text-xs font-bold tracking-wide text-white/80">
+                  {phaseTitle(board.phase)}
+                </span>
+              )}
+            </div>
+            <ZoneCell
+              label="EMZ 2"
+              slot={playerZones.emz[1] ?? oppZones.emz[0] ?? null}
+              cardsById={cardsById}
+              selectable={isZoneSelectable(board, 0, LOCATION.MZONE, 6)}
+              actions={getActionsForLocation(board, 0, LOCATION.MZONE, 6)}
+              isOpenMenu={openMenuKey === 'p0-emz-1'}
+              onToggleMenu={() => {
+                setOpenMenuKey((k) => (k === 'p0-emz-1' ? null : 'p0-emz-1'));
+              }}
+              onSelectPlace={() => {
+                onRespond({
+                  kind: 'select_place',
+                  places: [{ player: 0, location: LOCATION.MZONE, sequence: 6 }],
+                });
+              }}
+              onInspectCard={onInspectCard}
+              onRespond={onRespond}
+            />
+            <div />
+            <div className="text-center text-[10px] text-slate-400">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenPile((prev) =>
+                    prev?.player === 0 && prev.kind === 'banished'
+                      ? null
+                      : { player: 0, kind: 'banished' },
+                  );
+                }}
+                className={`rounded border bg-[#070b1a] px-1.5 py-0.5 ${
+                  p0BanishedActions.length > 0
+                    ? 'border-amber-400/80 text-amber-200 ring-1 ring-amber-400/60'
+                    : 'border-cyan-500/30 hover:border-cyan-400'
+                }`}
+              >
+                Banished: {playerZones.banished.length}
+              </button>
+            </div>
           </div>
-        )}
+
+          {/* Player Field (7-column grid) */}
+          <section aria-label="Player Field" className="space-y-1.5">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <ZoneCell
+                label="Player Field"
+                slot={playerZones.field}
+                cardsById={cardsById}
+                selectable={isZoneSelectable(board, 0, LOCATION.SZONE, 5)}
+                actions={getActionsForLocation(board, 0, LOCATION.SZONE, 5)}
+                isOpenMenu={openMenuKey === 'p0-field'}
+                onToggleMenu={() => {
+                  setOpenMenuKey((k) => (k === 'p0-field' ? null : 'p0-field'));
+                }}
+                onSelectPlace={() => {
+                  onRespond({
+                    kind: 'select_place',
+                    places: [{ player: 0, location: LOCATION.SZONE, sequence: 5 }],
+                  });
+                }}
+                onInspectCard={onInspectCard}
+                onRespond={onRespond}
+              />
+              {[0, 1, 2, 3, 4].map((seq) => {
+                const key = `p0-mmz-${String(seq)}`;
+                return (
+                  <ZoneCell
+                    key={key}
+                    label={`Player MMZ ${String(seq + 1)}`}
+                    slot={playerZones.mmz[seq] ?? null}
+                    cardsById={cardsById}
+                    selectable={isZoneSelectable(board, 0, LOCATION.MZONE, seq)}
+                    actions={getActionsForLocation(board, 0, LOCATION.MZONE, seq)}
+                    isOpenMenu={openMenuKey === key}
+                    onToggleMenu={() => {
+                      setOpenMenuKey((k) => (k === key ? null : key));
+                    }}
+                    onSelectPlace={() => {
+                      onRespond({
+                        kind: 'select_place',
+                        places: [{ player: 0, location: LOCATION.MZONE, sequence: seq }],
+                      });
+                    }}
+                    onInspectCard={onInspectCard}
+                    onRespond={onRespond}
+                  />
+                );
+              })}
+              <PileCell
+                label="Player GY"
+                count={playerZones.gy.length}
+                topSlot={playerZones.gy[playerZones.gy.length - 1] ?? null}
+                cardsById={cardsById}
+                hasActions={p0GyActions.length > 0}
+                onClick={() => {
+                  setOpenPile((prev) =>
+                    prev?.player === 0 && prev.kind === 'gy' ? null : { player: 0, kind: 'gy' },
+                  );
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <PileCell
+                label="Player Extra"
+                count={playerZones.extraDeckCount}
+                cardsById={cardsById}
+                isDeckStack
+                hasActions={p0ExtraActions.length > 0}
+                onClick={() => {
+                  setOpenPile((prev) =>
+                    prev?.player === 0 && prev.kind === 'extra'
+                      ? null
+                      : { player: 0, kind: 'extra' },
+                  );
+                }}
+              />
+              {[0, 1, 2, 3, 4].map((seq) => {
+                const key = `p0-stz-${String(seq)}`;
+                return (
+                  <ZoneCell
+                    key={key}
+                    label={`Player STZ ${String(seq + 1)}`}
+                    slot={playerZones.stz[seq] ?? null}
+                    cardsById={cardsById}
+                    selectable={isZoneSelectable(board, 0, LOCATION.SZONE, seq)}
+                    actions={getActionsForLocation(board, 0, LOCATION.SZONE, seq)}
+                    isOpenMenu={openMenuKey === key}
+                    pendulumMarker={seq === 0 ? 'left' : seq === 4 ? 'right' : undefined}
+                    onToggleMenu={() => {
+                      setOpenMenuKey((k) => (k === key ? null : key));
+                    }}
+                    onSelectPlace={() => {
+                      onRespond({
+                        kind: 'select_place',
+                        places: [{ player: 0, location: LOCATION.SZONE, sequence: seq }],
+                      });
+                    }}
+                    onInspectCard={onInspectCard}
+                    onRespond={onRespond}
+                  />
+                );
+              })}
+              <PileCell
+                label="Player Deck"
+                count={playerZones.mainDeckCount}
+                cardsById={cardsById}
+                isDeckStack
+              />
+            </div>
+          </section>
+        </div>
 
         {/* Interactive Player Hand */}
-        <section aria-label="Player Hand" className="border-t border-cyan-500/30 pt-2.5">
-          <h2 className="mb-2 text-xs font-semibold tracking-wide text-cyan-200 uppercase">
+        <section aria-label="Player Hand" className="shrink-0 border-t border-cyan-500/30 pt-2">
+          <h2 className="mb-1.5 text-[11px] font-semibold tracking-wide text-cyan-200 uppercase">
             Hand ({playerZones.hand.length})
           </h2>
           {playerZones.hand.length === 0 ? (
             <p className="text-xs text-slate-400">No cards in hand.</p>
           ) : (
-            <ul className="flex flex-wrap justify-center gap-2">
+            <ul className="flex flex-wrap justify-center gap-1.5">
               {playerZones.hand.map((slot, handIdx) => {
                 const card = cardsById.get(slot.code);
                 const actions = getActionsForLocation(board, 0, LOCATION.HAND, handIdx);
@@ -716,7 +953,7 @@ export function DuelBoardView({
                 const hasActions = actions.length > 0;
 
                 return (
-                  <li key={slot.instanceId} className="relative">
+                  <li key={slot.instanceId} className="relative" data-card-action-anchor="true">
                     <button
                       type="button"
                       aria-label={card?.name ?? `Card #${String(slot.code)}`}
@@ -732,7 +969,7 @@ export function DuelBoardView({
                           setOpenMenuKey((k) => (k === menuKey ? null : menuKey));
                         }
                       }}
-                      className={`w-16 rounded p-0.5 transition hover:-translate-y-1.5 sm:w-20 ${
+                      className={`w-14 rounded p-0.5 transition hover:-translate-y-1 sm:w-16 ${
                         hasActions
                           ? 'ring-2 ring-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
                           : 'opacity-90 ring-1 ring-white/20 hover:opacity-100'
@@ -769,6 +1006,93 @@ export function DuelBoardView({
           )}
         </section>
       </div>
+
+      {/* Pile / Extra Deck Inspector Modal */}
+      {openPile !== null && (
+        <dialog
+          ref={pileDialogRef}
+          aria-labelledby={pileTitleId}
+          onClose={() => {
+            setOpenPile(null);
+          }}
+          className="m-auto max-h-[80dvh] w-[min(92vw,34rem)] overflow-y-auto rounded-xl border border-cyan-400/50 bg-[#080d21] p-4 text-xs text-slate-100 shadow-2xl"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h1 id={pileTitleId} className="text-sm font-semibold text-cyan-200">
+              {openPile.player === 0 ? 'Player' : 'Opponent'}{' '}
+              {openPile.kind === 'gy'
+                ? `Graveyard (${String(inspectedPileCards?.length ?? 0)})`
+                : openPile.kind === 'banished'
+                  ? `Banished (${String(inspectedPileCards?.length ?? 0)})`
+                  : `Extra Deck (${String(playerZones.extraDeckCount)})`}
+            </h1>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenPile(null);
+              }}
+              className="rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] font-medium hover:bg-cyan-500/20"
+            >
+              Close
+            </button>
+          </div>
+
+          {inspectedPileActions.length > 0 && (
+            <div className="mb-3 space-y-1.5 border-b border-white/10 pb-3">
+              <p className="text-[11px] font-semibold text-amber-300">Available Actions</p>
+              <div className="flex flex-wrap gap-2">
+                {inspectedPileActions.map((act, idx) => (
+                  <button
+                    key={`pile-act-${String(act.code)}-${String(idx)}`}
+                    type="button"
+                    onMouseEnter={() => {
+                      onInspectCard(act.code);
+                    }}
+                    onClick={() => {
+                      setOpenPile(null);
+                      onRespond(act.choice);
+                    }}
+                    className="flex items-center gap-2 rounded border border-amber-400/60 bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30"
+                  >
+                    <span className="w-6">
+                      <CardArtwork card={cardsById.get(act.code)} code={act.code} />
+                    </span>
+                    <span>
+                      {act.label}: {cardsById.get(act.code)?.name ?? `Card #${String(act.code)}`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {openPile.kind === 'extra' ? (
+            inspectedPileActions.length === 0 ? (
+              <p className="text-slate-400">
+                No Extra Deck monsters can be summoned right now. ({playerZones.extraDeckCount}{' '}
+                cards in Extra Deck)
+              </p>
+            ) : null
+          ) : inspectedPileCards && inspectedPileCards.length === 0 ? (
+            <p className="text-slate-400">Empty.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {inspectedPileCards?.map((slot) => (
+                <button
+                  key={slot.instanceId}
+                  type="button"
+                  onClick={() => {
+                    onInspectCard(slot.code);
+                  }}
+                  className="w-14 rounded border border-white/15 p-0.5 hover:border-cyan-400"
+                >
+                  <CardArtwork card={cardsById.get(slot.code)} code={slot.code} />
+                </button>
+              ))}
+            </div>
+          )}
+        </dialog>
+      )}
     </div>
   );
 }

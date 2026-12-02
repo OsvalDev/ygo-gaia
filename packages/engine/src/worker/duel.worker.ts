@@ -6,7 +6,12 @@ import type { SoloMode } from '../state/types.js';
 
 import { EngineAssetLoader } from './assets.js';
 import { computeAutoPassResponse } from './controller.js';
-import { ScriptedRulesRuntime, type DuelRuntime, type EngineCardMeta } from './runtime.js';
+import {
+  ScriptedRulesRuntime,
+  type DuelRuntime,
+  type EngineCardMeta,
+  type FieldStatsUpdate,
+} from './runtime.js';
 import { OcgCoreWasmRuntime, type OcgCoreModuleLike } from './wasm-runtime.js';
 
 export type EngineWorkerRequest =
@@ -43,6 +48,10 @@ export type EngineWorkerResponse =
       payload: Uint8Array;
     }
   | {
+      type: 'field_stats';
+      updates: FieldStatsUpdate[];
+    }
+  | {
       type: 'error';
       message: string;
     };
@@ -57,24 +66,38 @@ export class DuelWorkerHandler {
 
   constructor(private readonly endpoint: WorkerEndpoint) {}
 
+  private emitFieldStats(): void {
+    if (this.runtime?.queryFieldStats === undefined) {
+      return;
+    }
+    const updates = this.runtime.queryFieldStats();
+    if (updates.length > 0) {
+      this.endpoint.postMessage({ type: 'field_stats', updates });
+    }
+  }
+
   private flushWithAutoPass(initialPayload: Uint8Array): void {
     let payload = initialPayload;
     for (let guard = 0; guard < 16; guard += 1) {
       if (payload.byteLength === 0) {
+        this.emitFieldStats();
         return;
       }
       this.endpoint.postMessage({ type: 'messages', payload });
       const parsed = parseEngineMessages(payload);
       const lastPromptMsg = [...parsed].reverse().find((m) => m.type === 'prompt');
       if (lastPromptMsg?.type !== 'prompt') {
+        this.emitFieldStats();
         return;
       }
       const auto = computeAutoPassResponse(lastPromptMsg.prompt, this.mode);
       if (auto === null || this.runtime === null) {
+        this.emitFieldStats();
         return;
       }
       payload = this.runtime.respond(encodePlayerResponse(auto));
     }
+    this.emitFieldStats();
   }
 
   async handleRequest(req: EngineWorkerRequest): Promise<void> {

@@ -334,10 +334,11 @@ export function applyEngineMessage(
       const posState = posToState(message.to.position);
       const slot: DuelCardSlot = removed
         ? {
-            ...removed,
+            instanceId: removed.instanceId,
             code: message.code !== 0 ? message.code : removed.code,
             position: posState.position,
             orientation: posState.orientation,
+            overlayCodes: removed.overlayCodes,
           }
         : {
             instanceId: `duel-card-${String(seq)}`,
@@ -454,6 +455,39 @@ export function applyEngineMessage(
       const pIdx = message.player === 1 ? 1 : 0;
       lp[pIdx] = message.lp;
       return { state: { ...state, lp }, announcement: null };
+    }
+    case 'field_stats': {
+      if (message.location !== LOCATION.MZONE) {
+        return { state, announcement: null };
+      }
+      const players: [PlayerBoardZones, PlayerBoardZones] = [
+        clonePlayerZones(state.players[0]),
+        clonePlayerZones(state.players[1]),
+      ];
+      const target = players[message.player];
+      for (const entry of message.cards) {
+        if (entry.sequence < 0 || entry.sequence > 6) {
+          continue;
+        }
+        const existing =
+          entry.sequence < 5 ? target.mmz[entry.sequence] : target.emz[entry.sequence - 5];
+        if (!existing) {
+          continue;
+        }
+        const updated: DuelCardSlot = {
+          ...existing,
+          ...(entry.level !== undefined ? { currentLevel: entry.level } : {}),
+          ...(entry.rank !== undefined ? { currentRank: entry.rank } : {}),
+          ...(entry.atk !== undefined ? { currentAtk: entry.atk } : {}),
+          ...(entry.def !== undefined ? { currentDef: entry.def } : {}),
+        };
+        if (entry.sequence < 5) {
+          target.mmz[entry.sequence] = updated;
+        } else {
+          target.emz[entry.sequence - 5] = updated;
+        }
+      }
+      return { state: { ...state, players }, announcement: null };
     }
     case 'win':
       return withAnnouncement(

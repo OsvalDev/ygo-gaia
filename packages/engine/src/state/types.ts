@@ -10,6 +10,10 @@ export interface DuelCardSlot {
   position: 'attack' | 'defense';
   orientation: 'face-up' | 'face-down';
   overlayCodes: number[];
+  currentLevel?: number;
+  currentRank?: number;
+  currentAtk?: number;
+  currentDef?: number;
 }
 
 export interface PlayerBoardZones {

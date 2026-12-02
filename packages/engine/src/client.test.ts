@@ -75,13 +75,12 @@ describe('DuelEngineClient & ScriptedRulesRuntime integration', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(state.players[0].mmz[0]?.code).toBe(1001);
 
-    // Activate Spell (triggers chain prompt -> resolve chain)
+    // Activate Spell (empty chain window auto-passes and resolves immediately)
     client.respond({ kind: 'idle', action: 'activate', index: 0 });
     await new Promise((r) => setTimeout(r, 10));
-    expect(state.activePrompt?.kind).toBe('chain');
-    client.respond({ kind: 'chain', index: null });
-    await new Promise((r) => setTimeout(r, 10));
+    expect(state.activePrompt?.kind).toBe('idle');
     expect(state.chain).toHaveLength(0);
+    expect(state.log.some((l) => l.text.includes('Chain Link 1'))).toBe(true);
 
     // Enter Battle Phase and attack Dummy Opponent's 1000 ATK monster with 1800 ATK
     client.respond({ kind: 'idle', action: 'to_bp' });
