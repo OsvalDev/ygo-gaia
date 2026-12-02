@@ -7,6 +7,7 @@ import type { SoloMode } from '../state/types.js';
 import { EngineAssetLoader } from './assets.js';
 import { computeAutoPassResponse } from './controller.js';
 import { ScriptedRulesRuntime, type DuelRuntime, type EngineCardMeta } from './runtime.js';
+import { OcgCoreWasmRuntime, type OcgCoreModuleLike } from './wasm-runtime.js';
 
 export type EngineWorkerRequest =
   | {
@@ -18,6 +19,7 @@ export type EngineWorkerRequest =
       cardCatalog: EngineCardMeta[];
       engineManifest?: EngineAssetsManifest;
       baseUrl?: string;
+      wasmUrl?: string;
     }
   | {
       type: 'respond';
@@ -83,10 +85,36 @@ export class DuelWorkerHandler {
 
         this.endpoint.postMessage({ type: 'loading', stage: 'assets' });
         const loader = new EngineAssetLoader({ baseUrl: req.baseUrl ?? '' });
-        await loader.loadDeckAssets(req.engineManifest, [...req.main, ...req.extra]);
+        const assets = await loader.loadDeckAssets(req.engineManifest, [...req.main, ...req.extra]);
 
-        this.runtime = new ScriptedRulesRuntime();
-        this.endpoint.postMessage({ type: 'ready', backend: 'scripted' });
+        const hasCoreScripts =
+          assets.coreScripts['constant.lua'] !== undefined &&
+          assets.coreScripts['utility.lua'] !== undefined;
+
+        let backend: 'wasm' | 'scripted' = 'scripted';
+        if (req.wasmUrl !== undefined && hasCoreScripts) {
+          try {
+            this.endpoint.postMessage({ type: 'loading', stage: 'wasm' });
+            const wasmFactory = (await import(/* @vite-ignore */ req.wasmUrl)) as {
+              default: (opts: {
+                locateFile: (path: string) => string;
+              }) => Promise<OcgCoreModuleLike>;
+            };
+            const wasmBase = req.wasmUrl.replace(/[^/]+$/u, '');
+            const mod = await wasmFactory.default({
+              locateFile: (file) => `${wasmBase}${file}`,
+            });
+            loader.mountToEmscriptenFs(mod.FS, assets);
+            this.runtime = new OcgCoreWasmRuntime(mod);
+            backend = 'wasm';
+          } catch {
+            this.runtime = new ScriptedRulesRuntime();
+          }
+        } else {
+          this.runtime = new ScriptedRulesRuntime();
+        }
+
+        this.endpoint.postMessage({ type: 'ready', backend });
 
         const initialPayload = this.runtime.init({
           seed: req.seed,

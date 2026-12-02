@@ -16,12 +16,12 @@ function readLocationRef(r: BinaryReader): CardLocationRef {
   return {
     controller: r.readUint8(),
     location: r.readUint8(),
-    sequence: r.readUint8(),
-    position: r.readUint8(),
+    sequence: r.readUint32(),
+    position: r.readUint32(),
   };
 }
 
-function readIdleCandidates(r: BinaryReader): IdleCardCandidate[] {
+function readIdleCandidates(r: BinaryReader, sequenceBytes: 1 | 4 = 4): IdleCardCandidate[] {
   const count = r.readUint32();
   const list: IdleCardCandidate[] = [];
   for (let i = 0; i < count; i += 1) {
@@ -29,7 +29,7 @@ function readIdleCandidates(r: BinaryReader): IdleCardCandidate[] {
       code: r.readUint32(),
       controller: r.readUint8(),
       location: r.readUint8(),
-      sequence: r.readUint8(),
+      sequence: sequenceBytes === 4 ? r.readUint32() : r.readUint8(),
     });
   }
   return list;
@@ -39,12 +39,18 @@ function readActivateCandidates(r: BinaryReader): IdleActivateCandidate[] {
   const count = r.readUint32();
   const list: IdleActivateCandidate[] = [];
   for (let i = 0; i < count; i += 1) {
+    const code = r.readUint32();
+    const controller = r.readUint8();
+    const location = r.readUint8();
+    const sequence = r.readUint32();
+    const descriptionId = r.readUint64AsNumber();
+    r.readUint8(); // clientMode
     list.push({
-      code: r.readUint32(),
-      controller: r.readUint8(),
-      location: r.readUint8(),
-      sequence: r.readUint8(),
-      descriptionId: r.readUint32(),
+      code,
+      controller,
+      location,
+      sequence,
+      descriptionId,
     });
   }
   return list;
@@ -110,10 +116,11 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       return { type: 'new_phase', phase: r.readUint16() };
     case MSG.DRAW: {
       const player = r.readUint8();
-      const count = r.readUint8();
+      const count = r.readUint32();
       const cards: number[] = [];
       for (let i = 0; i < count; i += 1) {
         cards.push(r.readUint32());
+        r.readUint32(); // position
       }
       return { type: 'draw', player, cards };
     }
@@ -147,8 +154,8 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
         location: readLocationRef(r),
         triggeringController: r.readUint8(),
         triggeringLocation: r.readUint8(),
-        triggeringSequence: r.readUint8(),
-        descriptionId: r.readUint32(),
+        triggeringSequence: r.readUint32(),
+        descriptionId: r.readUint64AsNumber(),
         chainCount: r.readUint32(),
       };
     case MSG.CHAIN_SOLVING:
@@ -163,11 +170,11 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       return { type: 'recover', player: r.readUint8(), amount: r.readInt32() };
     case MSG.SELECT_IDLECMD: {
       const player = r.readUint8();
-      const summonable = readIdleCandidates(r);
-      const specialSummonable = readIdleCandidates(r);
-      const repositionable = readIdleCandidates(r);
-      const monsterSettable = readIdleCandidates(r);
-      const spellSettable = readIdleCandidates(r);
+      const summonable = readIdleCandidates(r, 4);
+      const specialSummonable = readIdleCandidates(r, 4);
+      const repositionable = readIdleCandidates(r, 1);
+      const monsterSettable = readIdleCandidates(r, 4);
+      const spellSettable = readIdleCandidates(r, 4);
       const activatable = readActivateCandidates(r);
       const canBattlePhase = r.readUint8() !== 0;
       const canEndPhase = r.readUint8() !== 0;
@@ -223,21 +230,25 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
     }
     case MSG.SELECT_CHAIN: {
       const player = r.readUint8();
-      const count = r.readUint8();
       const specCount = r.readUint8();
       const forced = r.readUint8() !== 0;
       r.readUint32(); // hint0
       r.readUint32(); // hint1
+      const count = r.readUint32();
       const chains: ChainCandidate[] = [];
       for (let i = 0; i < count; i += 1) {
+        const code = r.readUint32();
+        const loc = readLocationRef(r);
+        const descriptionId = r.readUint64AsNumber();
+        const effectType = r.readUint8();
         chains.push({
-          effectType: r.readUint8(),
-          code: r.readUint32(),
-          controller: r.readUint8(),
-          location: r.readUint8(),
-          sequence: r.readUint8(),
-          subSequence: r.readUint8(),
-          descriptionId: r.readUint32(),
+          effectType,
+          code,
+          controller: loc.controller,
+          location: loc.location,
+          sequence: loc.sequence,
+          subSequence: 0,
+          descriptionId,
         });
       }
       return {

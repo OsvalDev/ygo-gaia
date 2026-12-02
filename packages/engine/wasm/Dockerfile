@@ -23,9 +23,9 @@ RUN mkdir -p /tmp/lua /out && \
     liolib.c llex.c lmathlib.c lmem.c loadlib.c lobject.c lopcodes.c loslib.c \
     lparser.c lstate.c lstring.c lstrlib.c ltable.c ltablib.c ltm.c lundump.c \
     lvm.c lzio.c lauxlib.c lbaselib.c lutf8lib.c lcorolib.c; do \
-    em++ -O3 -x c++ -I/src/lua/src -c "/src/lua/src/${src}" -o "/tmp/lua/${src%.c}.o"; \
+    em++ -O3 -x c++ -fexceptions -I/src/lua/src -c "/src/lua/src/${src}" -o "/tmp/lua/${src%.c}.o"; \
   done && \
-  em++ -O3 -std=c++17 \
+  em++ -O3 -std=c++17 -fexceptions \
     -D_GLIBCXX_USE_CXX11_ABI=1 \
     -I/src/ygopro-core \
     -I/src/lua/src \
@@ -35,10 +35,10 @@ RUN mkdir -p /tmp/lua /out && \
     -sMODULARIZE=1 \
     -sEXPORT_ES6=1 \
     -sALLOW_MEMORY_GROWTH=1 \
-    -sENVIRONMENT=worker \
+    -sENVIRONMENT=worker,node \
     -sFORCE_FILESYSTEM=1 \
     -sEXPORTED_RUNTIME_METHODS='["FS","cwrap","HEAPU8"]' \
-    -sEXPORTED_FUNCTIONS='["_ygo_register_card","_ygo_create_duel","_ygo_start_duel","_ygo_process","_ygo_set_responsei","_ygo_set_responseb","_ygo_query_field_card","_ygo_get_message","_ygo_end_duel","_malloc","_free"]' \
+    -sEXPORTED_FUNCTIONS='["_ygo_register_card","_ygo_create_duel","_ygo_new_card","_ygo_start_duel","_ygo_process","_ygo_set_responsei","_ygo_set_responseb","_ygo_query_field_card","_ygo_get_message","_ygo_end_duel","_malloc","_free"]' \
     -o /out/ocgcore.mjs
 
 FROM scratch AS artifacts

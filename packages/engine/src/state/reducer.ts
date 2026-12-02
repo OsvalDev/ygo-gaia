@@ -274,6 +274,7 @@ export function applyEngineMessage(
     case 'new_turn': {
       const next: DuelBoardState = {
         ...state,
+        started: true,
         turn:
           state.started && state.log.some((l) => l.text.includes('turn started'))
             ? state.turn + 1
