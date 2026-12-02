@@ -358,26 +358,37 @@ export function DuelPromptPanel({ prompt, cardsById, onRespond }: DuelPromptPane
   }
 
   if (prompt.kind === 'select_place') {
+    const mmzAvailable = [0, 1, 2, 3, 4].filter((seq) => (prompt.fieldMask & (1 << seq)) === 0);
+    const stzAvailable = [0, 1, 2, 3, 4].filter(
+      (seq) => (prompt.fieldMask & (1 << (seq + 8))) === 0,
+    );
+    const useSzone = mmzAvailable.length === 0 && stzAvailable.length > 0;
+    const zones = useSzone ? stzAvailable : mmzAvailable;
+    const location = useSzone ? 0x08 : 0x04;
+    const prefix = useSzone ? 'STZ' : 'MMZ';
+
     return (
       <section
         aria-label="Zone Selection"
         className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-3"
       >
-        <h3 className="text-sm font-semibold">Select Monster Zone</h3>
+        <h2 className="text-sm font-semibold">
+          {useSzone ? 'Select Spell/Trap Zone' : 'Select Monster Zone'}
+        </h2>
         <div className="flex gap-2">
-          {[0, 1, 2, 3, 4].map((seq) => (
+          {zones.map((seq) => (
             <button
-              key={`zone-${String(seq)}`}
+              key={`zone-${prefix}-${String(seq)}`}
               type="button"
               onClick={() => {
                 onRespond({
                   kind: 'select_place',
-                  places: [{ player: prompt.player, location: 0x04, sequence: seq }],
+                  places: [{ player: prompt.player, location, sequence: seq }],
                 });
               }}
               className="rounded border border-[var(--border)] px-3 py-1.5 text-xs font-medium"
             >
-              MMZ {seq + 1}
+              {prefix} {seq + 1}
             </button>
           ))}
         </div>

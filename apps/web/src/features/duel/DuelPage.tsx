@@ -29,6 +29,7 @@ export function DuelPage() {
   const [manualDeckId, setManualDeckId] = useState<string>('');
 
   const status = useDuelStore((s) => s.status);
+  const backend = useDuelStore((s) => s.backend);
   const mode = useDuelStore((s) => s.mode);
   const board = useDuelStore((s) => s.board);
   const lastAnnouncement = useDuelStore((s) => s.lastAnnouncement);
@@ -90,10 +91,12 @@ export function DuelPage() {
 
   const handleStart = () => {
     if (!selectedDeck) return;
+    const assetOrigin = (import.meta.env.VITE_ASSET_ORIGIN ?? '').trim();
     startDuel({
       deck: selectedDeck,
       cardsById,
       mode,
+      ...(assetOrigin.length > 0 ? { baseUrl: assetOrigin } : {}),
       ...(manifest?.engine !== undefined ? { engineManifest: manifest.engine } : {}),
     });
   };
@@ -104,7 +107,12 @@ export function DuelPage() {
         <div>
           <h1 className="text-lg font-bold">Solo Duel (Engine)</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Turn {board.turn} · Phase: {board.phase} · Rules enforced in isolated Web Worker
+            Turn {board.turn} · Phase: {board.phase} ·{' '}
+            {backend === 'wasm'
+              ? 'ocgcore-wasm (Lua rules)'
+              : backend === 'scripted'
+                ? 'Scripted fallback'
+                : 'Rules enforced in isolated Web Worker'}
           </p>
         </div>
 
