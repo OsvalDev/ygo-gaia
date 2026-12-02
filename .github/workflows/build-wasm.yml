@@ -1,0 +1,30 @@
+name: Build ocgcore WASM
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - 'packages/engine/wasm/**'
+  pull_request:
+    paths:
+      - 'packages/engine/wasm/**'
+
+jobs:
+  build-wasm:
+    name: Build ocgcore.wasm (Emscripten)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ocgcore-wasm via Docker
+        run: bash packages/engine/wasm/build.sh
+      - name: Upload ocgcore-wasm artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocgcore-wasm
+          path: packages/engine/wasm/dist/
+          if-no-files-found: error

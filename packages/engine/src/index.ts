@@ -6,33 +6,21 @@ export const ENGINE_SPIKE_STATUS = {
   lazyLoadedOnly: true,
 } as const;
 
-export type EngineWorkerRequest =
-  | {
-      type: 'init';
-      seed: number;
-      main: number[];
-      extra: number[];
-    }
-  | {
-      type: 'step';
-    }
-  | {
-      type: 'respond';
-      value: number | Uint8Array;
-    }
-  | {
-      type: 'dispose';
-    };
-
-export type EngineWorkerResponse =
-  | {
-      type: 'ready';
-    }
-  | {
-      type: 'messages';
-      payload: Uint8Array;
-    }
-  | {
-      type: 'error';
-      message: string;
-    };
+export * from './client.js';
+export * from './protocol/binary.js';
+export * from './protocol/constants.js';
+export * from './protocol/encoder.js';
+export * from './protocol/parser.js';
+export * from './protocol/types.js';
+export * from './state/reducer.js';
+export * from './state/types.js';
+export * from './worker/assets.js';
+export * from './worker/controller.js';
+export {
+  DuelWorkerHandler,
+  type EngineWorkerRequest,
+  type EngineWorkerResponse,
+  type WorkerEndpoint,
+} from './worker/duel.worker.js';
+export * from './worker/runtime.js';
+export * from './worker/wasm-runtime.js';

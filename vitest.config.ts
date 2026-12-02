@@ -35,10 +35,27 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      include: ['packages/deck-core/src/**/*.ts', 'apps/web/src/**/*.{ts,tsx}'],
+      include: [
+        'packages/deck-core/src/**/*.ts',
+        'packages/engine/src/protocol/**/*.ts',
+        'packages/engine/src/state/**/*.ts',
+        'apps/web/src/**/*.{ts,tsx}',
+      ],
       exclude: ['**/*.test.{ts,tsx}', '**/test/**', '**/index.ts', 'apps/web/src/main.tsx'],
       thresholds: {
         'packages/deck-core/src/**/*.ts': {
+          lines: 90,
+          branches: 90,
+          functions: 90,
+          statements: 90,
+        },
+        'packages/engine/src/protocol/**/*.ts': {
+          lines: 90,
+          branches: 90,
+          functions: 90,
+          statements: 90,
+        },
+        'packages/engine/src/state/**/*.ts': {
           lines: 90,
           branches: 90,
           functions: 90,
