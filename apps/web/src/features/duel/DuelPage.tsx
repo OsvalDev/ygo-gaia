@@ -1,11 +1,12 @@
+import type { EngineAssetsManifest } from '@ygo-gaia/deck-core';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { loadCardCatalog, useCardSearchStore } from '../card-search/index.js';
 import { useDeckEditorStore } from '../deck-editor/store.js';
 
+import { CardPreviewSidebar } from './components/CardPreviewSidebar.js';
 import { DuelBoardView } from './components/DuelBoardView.js';
-import { DuelLogDrawer } from './components/DuelLogDrawer.js';
 import { DuelPromptPanel } from './components/DuelPromptPanel.js';
 import { useDuelStore } from './store.js';
 
@@ -27,6 +28,13 @@ export function DuelPage() {
   const loadDemoDeck = useDeckEditorStore((s) => s.loadDemoDeck);
 
   const [manualDeckId, setManualDeckId] = useState<string>('');
+  const [inspectedCardCode, setInspectedCardCode] = useState<number | null>(null);
+  const [devEngineManifest, setDevEngineManifest] = useState<EngineAssetsManifest | undefined>(
+    undefined,
+  );
+  const [devSetcodesById, setDevSetcodesById] = useState<ReadonlyMap<number, number[]> | undefined>(
+    undefined,
+  );
 
   const status = useDuelStore((s) => s.status);
   const backend = useDuelStore((s) => s.backend);
@@ -42,6 +50,33 @@ export function DuelPage() {
   useEffect(() => {
     void hydrateDecks();
   }, [hydrateDecks]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || manifest?.engine !== undefined) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch('/dev-engine/engine-manifest.json', { signal: controller.signal });
+        if (!res.ok) return;
+        const parsed = (await res.json()) as EngineAssetsManifest;
+        setDevEngineManifest(parsed);
+        const scRes = await fetch('/dev-engine/setcodes.json', { signal: controller.signal });
+        if (scRes.ok) {
+          const raw = (await scRes.json()) as Record<string, number[]>;
+          const map = new Map<number, number[]>();
+          for (const [k, v] of Object.entries(raw)) {
+            map.set(Number(k), v);
+          }
+          setDevSetcodesById(map);
+        }
+      } catch {
+        // Local dev engine cache not synced or aborted; falls back to ScriptedRulesRuntime
+      }
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, [manifest?.engine]);
 
   useEffect(() => {
     if (catalogStatus !== 'idle' || cards.length > 0) return;
@@ -89,30 +124,39 @@ export function DuelPage() {
     [decks, selectedDeckId],
   );
 
+  const effectiveEngineManifest = manifest?.engine ?? devEngineManifest;
+
   const handleStart = () => {
     if (!selectedDeck) return;
     const assetOrigin = (import.meta.env.VITE_ASSET_ORIGIN ?? '').trim();
     startDuel({
       deck: selectedDeck,
       cardsById,
+      ...(devSetcodesById !== undefined ? { setcodesById: devSetcodesById } : {}),
       mode,
       ...(assetOrigin.length > 0 ? { baseUrl: assetOrigin } : {}),
-      ...(manifest?.engine !== undefined ? { engineManifest: manifest.engine } : {}),
+      ...(effectiveEngineManifest !== undefined ? { engineManifest: effectiveEngineManifest } : {}),
     });
   };
 
+  const inspectedCard = inspectedCardCode !== null ? cardsById.get(inspectedCardCode) : undefined;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-500/30 bg-[#0b1022] p-3 text-slate-100">
         <div>
-          <h1 className="text-lg font-bold">Solo Duel (Engine)</h1>
-          <p className="text-xs text-[var(--text-muted)]">
+          <h1 className="text-lg font-bold text-cyan-100">Solo Duel (Engine)</h1>
+          <p className="text-xs text-slate-300">
             Turn {board.turn} · Phase: {board.phase} ·{' '}
-            {backend === 'wasm'
-              ? 'ocgcore-wasm (Lua rules)'
-              : backend === 'scripted'
-                ? 'Scripted fallback'
-                : 'Rules enforced in isolated Web Worker'}
+            {backend === 'wasm' ? (
+              <span className="font-semibold text-emerald-300">ocgcore-wasm (Lua rules)</span>
+            ) : backend === 'scripted' ? (
+              <span className="font-semibold text-amber-300">
+                Scripted fallback (basic rules only — run pnpm dev:engine for Lua scripts)
+              </span>
+            ) : (
+              'Rules enforced in isolated Web Worker'
+            )}
           </p>
         </div>
 
@@ -127,7 +171,7 @@ export function DuelPage() {
             onChange={(e) => {
               setManualDeckId(e.target.value);
             }}
-            className="rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+            className="rounded border border-cyan-500/40 bg-[#070b18] px-2.5 py-1.5 text-xs text-slate-100"
           >
             {decks.length === 0 ? <option value="">No saved decks</option> : null}
             {decks.map((d) => (
@@ -141,7 +185,7 @@ export function DuelPage() {
             <button
               type="button"
               onClick={() => void loadDemoDeck('blue-eyes-chaos')}
-              className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium"
+              className="rounded border border-cyan-500/40 px-2.5 py-1.5 text-xs font-medium text-cyan-200"
             >
               Load Demo Deck
             </button>
@@ -150,7 +194,7 @@ export function DuelPage() {
           <div
             role="group"
             aria-label="Solo Mode"
-            className="flex rounded border border-[var(--border)]"
+            className="flex rounded border border-cyan-500/40 bg-[#070b18]"
           >
             <button
               type="button"
@@ -159,7 +203,7 @@ export function DuelPage() {
                 setMode('goldfish');
               }}
               className={`px-2.5 py-1.5 text-xs font-medium ${
-                mode === 'goldfish' ? 'bg-[var(--accent)] text-[var(--accent-text)]' : ''
+                mode === 'goldfish' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'
               }`}
             >
               Goldfish
@@ -171,7 +215,7 @@ export function DuelPage() {
                 setMode('dummy');
               }}
               className={`px-2.5 py-1.5 text-xs font-medium ${
-                mode === 'dummy' ? 'bg-[var(--accent)] text-[var(--accent-text)]' : ''
+                mode === 'dummy' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'
               }`}
             >
               Dummy Opponent
@@ -182,7 +226,7 @@ export function DuelPage() {
             type="button"
             disabled={selectedDeck === null || status === 'loading'}
             onClick={handleStart}
-            className="rounded bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] disabled:opacity-50"
+            className="rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
           >
             {board.started ? 'Restart Duel' : 'Start Solo Duel'}
           </button>
@@ -191,7 +235,7 @@ export function DuelPage() {
             <button
               type="button"
               onClick={resetDuel}
-              className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs"
+              className="rounded border border-white/20 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-white/10"
             >
               Reset
             </button>
@@ -211,18 +255,35 @@ export function DuelPage() {
       {board.winner && (
         <div
           role="status"
-          className="rounded border border-[var(--accent)] bg-[var(--surface-elevated)] p-3 text-sm font-semibold"
+          className="rounded border border-cyan-400 bg-[#0b1022] p-3 text-sm font-semibold text-cyan-200"
         >
           Duel finished — {board.winner.player === 0 ? 'Player' : 'Opponent'} wins!
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-4">
-          <DuelBoardView board={board} cardsById={cardsById} />
-          <DuelPromptPanel prompt={board.activePrompt} cardsById={cardsById} onRespond={respond} />
+      <div className="grid items-start gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <CardPreviewSidebar
+          card={inspectedCard}
+          cardCode={inspectedCardCode}
+          log={board.log}
+          chain={board.chain}
+          cardsById={cardsById}
+        />
+        <div className="space-y-3">
+          <DuelBoardView
+            board={board}
+            cardsById={cardsById}
+            mode={mode}
+            onInspectCard={setInspectedCardCode}
+            onRespond={respond}
+          />
+          <DuelPromptPanel
+            prompt={board.activePrompt}
+            cardsById={cardsById}
+            onRespond={respond}
+            onInspectCard={setInspectedCardCode}
+          />
         </div>
-        <DuelLogDrawer log={board.log} chain={board.chain} cardsById={cardsById} />
       </div>
 
       <p className="text-xs text-[var(--text-muted)]">

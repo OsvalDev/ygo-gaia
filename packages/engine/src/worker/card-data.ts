@@ -81,6 +81,8 @@ const LINK_MARKER_BITS: Readonly<Record<string, number>> = {
 export interface EncodedOcgCardData {
   code: number;
   alias: number;
+  setcodeLo: number;
+  setcodeHi: number;
   type: number;
   level: number;
   attribute: number;
@@ -117,9 +119,15 @@ export function encodeOcgCardData(meta: EngineCardMeta): EncodedOcgCardData {
     }
   }
 
+  const setcodes = meta.setcodes ?? [];
+  const setcodeLo = (((setcodes[0] ?? 0) & 0xffff) | (((setcodes[1] ?? 0) & 0xffff) << 16)) >>> 0;
+  const setcodeHi = (((setcodes[2] ?? 0) & 0xffff) | (((setcodes[3] ?? 0) & 0xffff) << 16)) >>> 0;
+
   return {
     code: meta.id,
     alias: meta.alias ?? 0,
+    setcodeLo,
+    setcodeHi,
     type,
     level,
     attribute,

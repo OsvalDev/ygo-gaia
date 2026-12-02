@@ -7,14 +7,15 @@ function packIndexResponse(subType: number, index: number): number {
 }
 
 function encodeSelectedIndices(indices: number[] | null): Uint8Array {
-  const writer = new BinaryWriter(32);
+  const writer = new BinaryWriter(indices === null ? 4 : 8 + indices.length * 4);
   if (indices === null) {
     writer.writeInt32(-1);
     return writer.toUint8Array();
   }
-  writer.writeUint8(indices.length);
+  writer.writeInt32(0); // edo9300/ygopro-core v11: type 0 = index list
+  writer.writeInt32(indices.length);
   for (const idx of indices) {
-    writer.writeUint8(idx);
+    writer.writeInt32(idx);
   }
   return writer.toUint8Array();
 }
@@ -84,15 +85,7 @@ export function encodePlayerResponse(choice: PlayerResponseChoice): number | Uin
       return choice.yes ? 1 : 0;
     case 'select_sum':
       return encodeSelectedIndices(choice.indices);
-    case 'select_unselect_card': {
-      const writer = new BinaryWriter(8);
-      if (choice.index === null) {
-        writer.writeInt32(-1);
-      } else {
-        writer.writeUint8(1);
-        writer.writeUint8(choice.index);
-      }
-      return writer.toUint8Array();
-    }
+    case 'select_unselect_card':
+      return encodeSelectedIndices(choice.index === null ? null : [choice.index]);
   }
 }

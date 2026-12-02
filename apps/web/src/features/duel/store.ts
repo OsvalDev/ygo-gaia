@@ -23,6 +23,7 @@ export interface DuelStoreState {
   startDuel: (options: {
     deck: Deck;
     cardsById: ReadonlyMap<number, Card>;
+    setcodesById?: ReadonlyMap<number, ReadonlyArray<number>>;
     mode?: SoloMode;
     seed?: number;
     engineManifest?: EngineAssetsManifest;
@@ -51,6 +52,7 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
   startDuel({
     deck,
     cardsById,
+    setcodesById,
     mode,
     seed = 42,
     engineManifest,
@@ -111,9 +113,11 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
     const uniqueIds = Array.from(new Set([...deck.main, ...deck.extra]));
     const cardCatalog = uniqueIds.map((id) => {
       const card = cardsById.get(id);
+      const setcodes = card?.setcodes ?? setcodesById?.get(id);
       return {
         id,
         alias: card?.alias ?? null,
+        ...(setcodes !== undefined && setcodes.length > 0 ? { setcodes } : {}),
         name: card?.name ?? `Card #${String(id)}`,
         frameType: card?.frameType ?? 'normal',
         typeFlags: card?.typeFlags ?? [],

@@ -64,8 +64,8 @@ function readCardCandidates(r: BinaryReader): CardCandidate[] {
       code: r.readUint32(),
       controller: r.readUint8(),
       location: r.readUint8(),
-      sequence: r.readUint8(),
-      subSequence: r.readUint8(),
+      sequence: r.readUint32(),
+      subSequence: r.readUint32(),
     });
   }
   return list;
@@ -259,8 +259,8 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
     case MSG.SELECT_CARD: {
       const player = r.readUint8();
       const cancelable = r.readUint8() !== 0;
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const candidates = readCardCandidates(r);
       return {
         type: 'prompt',
@@ -319,7 +319,7 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       const count = r.readUint8();
       const options: number[] = [];
       for (let i = 0; i < count; i += 1) {
-        options.push(r.readUint32());
+        options.push(r.readUint64AsNumber());
       }
       return { type: 'prompt', prompt: { kind: 'select_option', player, options } };
     }

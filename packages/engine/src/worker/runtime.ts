@@ -12,6 +12,7 @@ import type { SoloMode } from '../state/types.js';
 export interface EngineCardMeta {
   id: number;
   alias?: number | null;
+  setcodes?: ReadonlyArray<number>;
   name: string;
   frameType: string;
   typeFlags?: ReadonlyArray<string>;

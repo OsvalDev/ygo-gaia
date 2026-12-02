@@ -182,13 +182,13 @@ describe('parseEngineMessages', () => {
           .writeUint8(0);
       }),
       frame(MSG.SELECT_CARD, (w) => {
-        w.writeUint8(0).writeUint8(1).writeUint8(1).writeUint8(1);
+        w.writeUint8(0).writeUint8(1).writeUint32(1).writeUint32(1);
         w.writeUint32(1)
           .writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.DECK)
-          .writeUint8(0)
-          .writeUint8(0);
+          .writeUint32(0)
+          .writeUint32(0);
       }),
       frame(MSG.SELECT_TRIBUTE, (w) => {
         w.writeUint8(0).writeUint8(0).writeUint8(1).writeUint8(2);
@@ -203,7 +203,7 @@ describe('parseEngineMessages', () => {
       frame(MSG.SELECT_DISFIELD, (w) => w.writeUint8(0).writeUint8(1).writeUint32(0x1f)),
       frame(MSG.SELECT_POSITION, (w) => w.writeUint8(0).writeUint32(89631139).writeUint8(0x05)),
       frame(MSG.SELECT_OPTION, (w) =>
-        w.writeUint8(0).writeUint8(2).writeUint32(10).writeUint32(20),
+        w.writeUint8(0).writeUint8(2).writeUint32(10).writeUint32(0).writeUint32(20).writeUint32(0),
       ),
       frame(MSG.SELECT_YESNO, (w) => w.writeUint8(0).writeUint32(123)),
       frame(MSG.SELECT_EFFECTYN, (w) => {
@@ -232,8 +232,8 @@ describe('parseEngineMessages', () => {
           .writeUint32(89631139)
           .writeUint8(0)
           .writeUint8(LOCATION.HAND)
-          .writeUint8(0)
-          .writeUint8(0);
+          .writeUint32(0)
+          .writeUint32(0);
         w.writeUint32(0);
       }),
     );

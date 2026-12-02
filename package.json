@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @ygo-gaia/web dev",
+    "dev:engine": "node scripts/sync-dev-engine.mjs",
     "build": "pnpm -r --if-present build && node scripts/check-bundle-size.mjs",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

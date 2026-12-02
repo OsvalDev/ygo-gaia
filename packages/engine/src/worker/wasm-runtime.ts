@@ -102,8 +102,8 @@ export class OcgCoreWasmRuntime implements DuelRuntime {
       this.mod._ygo_register_card(
         encoded.code,
         encoded.alias,
-        0,
-        0,
+        encoded.setcodeLo,
+        encoded.setcodeHi,
         encoded.type,
         encoded.level,
         encoded.attribute,

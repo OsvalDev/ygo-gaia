@@ -1,10 +1,63 @@
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function devEngineAssetsPlugin(): Plugin {
+  const cacheRoot = resolve(import.meta.dirname, '../../.cache/dev-engine');
+  return {
+    name: 'dev-engine-assets',
+    configureServer(server) {
+      server.middlewares.use('/dev-engine', (req, res, next) => {
+        const reqPath = (req.url ?? '').split('?')[0] ?? '';
+        if (!existsSync(cacheRoot)) {
+          next();
+          return;
+        }
+
+        const sendFile = (filePath: string, contentType: string): boolean => {
+          if (!existsSync(filePath)) return false;
+          res.statusCode = 200;
+          res.setHeader('Content-Type', contentType);
+          res.end(readFileSync(filePath));
+          return true;
+        };
+
+        if (reqPath === '/engine-manifest.json') {
+          if (sendFile(join(cacheRoot, 'engine-manifest.json'), 'application/json')) return;
+        } else if (reqPath === '/scripts/core.json') {
+          if (sendFile(join(cacheRoot, 'scripts', 'core.json'), 'application/json')) return;
+        } else if (reqPath === '/setcodes.json') {
+          if (sendFile(join(cacheRoot, 'setcodes.json'), 'application/json')) return;
+        } else if (reqPath === '/cards.cdb') {
+          if (sendFile(join(cacheRoot, 'cards.cdb'), 'application/octet-stream')) return;
+        } else {
+          const match = /^\/scripts\/(c\d+\.lua)$/u.exec(reqPath);
+          if (match?.[1] !== undefined) {
+            const name = match[1];
+            if (
+              sendFile(
+                join(cacheRoot, 'CardScripts', 'official', name),
+                'text/plain; charset=utf-8',
+              )
+            ) {
+              return;
+            }
+            if (sendFile(join(cacheRoot, 'CardScripts', name), 'text/plain; charset=utf-8')) {
+              return;
+            }
+          }
+        }
+
+        res.statusCode = 404;
+        res.end('Not found');
+      });
+    },
+  };
+}
 
 function cloudflareHeadersPlugin(assetOrigin: string): Plugin {
   return {
@@ -35,6 +88,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      devEngineAssetsPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
