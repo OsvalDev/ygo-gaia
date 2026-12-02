@@ -38,6 +38,11 @@ export function AppShell({ children }: AppShellProps) {
                   Deck Editor
                 </Link>
               </li>
+              <li>
+                <Link to="/duel" className="hover:underline">
+                  Solo Duel
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>

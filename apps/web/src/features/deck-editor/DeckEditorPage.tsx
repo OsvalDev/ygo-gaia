@@ -27,6 +27,7 @@ import {
   useState,
   type DragEvent,
 } from 'react';
+import { Link } from 'react-router';
 
 import { formatCodecError } from '../../lib/messages.js';
 import {
@@ -588,26 +589,36 @@ export function DeckEditorPage() {
             setActiveTab(value as 'deck' | 'test-hand' | 'sandbox');
           }}
         >
-          <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
-            <Tabs.Trigger
-              value="deck"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Deck
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="test-hand"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Test Hand
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="sandbox"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Sandbox
-            </Tabs.Trigger>
-          </Tabs.List>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+            <Tabs.List className="flex gap-2">
+              <Tabs.Trigger
+                value="deck"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+              >
+                Deck
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="test-hand"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+              >
+                Test Hand
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="sandbox"
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
+              >
+                Sandbox
+              </Tabs.Trigger>
+            </Tabs.List>
+            {activeDeck && (
+              <Link
+                to={`/duel?deckId=${encodeURIComponent(activeDeck.id)}`}
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:underline"
+              >
+                Solo Duel (Engine)
+              </Link>
+            )}
+          </div>
           <Tabs.Content value="deck">
             <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -651,6 +662,14 @@ export function DeckEditorPage() {
             >
               Sandbox
             </Tabs.Trigger>
+            {activeDeck && (
+              <Link
+                to={`/duel?deckId=${encodeURIComponent(activeDeck.id)}`}
+                className="ml-auto rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:underline"
+              >
+                Solo Duel (Engine)
+              </Link>
+            )}
           </Tabs.List>
           <Tabs.Content value="deck">
             <DndContext sensors={sensors} onDragEnd={handleDragEnd}>

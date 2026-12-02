@@ -16,7 +16,7 @@ function cloudflareHeadersPlugin(assetOrigin: string): Plugin {
 
       const content = [
         '/*',
-        `  Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src ${imgSrc}; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,
+        `  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src ${imgSrc}; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,
         '  X-Content-Type-Options: nosniff',
         '  X-Frame-Options: DENY',
         '  Referrer-Policy: strict-origin-when-cross-origin',
@@ -50,6 +50,28 @@ export default defineConfig(({ mode }) => {
                 cacheName: 'ygo-gaia-card-images',
                 expiration: {
                   maxEntries: 1500,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+              },
+            },
+            {
+              urlPattern: /\.wasm$/u,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ygo-gaia-engine-wasm',
+                expiration: {
+                  maxEntries: 8,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+              },
+            },
+            {
+              urlPattern: /(\/scripts\/.*\.(json|lua)|\/data\/cards\..*\.cdb)$/u,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ygo-gaia-engine-assets',
+                expiration: {
+                  maxEntries: 1000,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
               },

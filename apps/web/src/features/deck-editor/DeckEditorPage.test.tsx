@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Card } from '@ygo-gaia/deck-core';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useCardSearchStore } from '../card-search/index.js';
@@ -84,7 +85,11 @@ describe('DeckEditorPage', () => {
 
   it('offers one-click demo decks, blocks Token additions, and opens import preview', async () => {
     const user = userEvent.setup();
-    render(<DeckEditorPage />);
+    render(
+      <MemoryRouter>
+        <DeckEditorPage />
+      </MemoryRouter>,
+    );
 
     const demoBtn = await screen.findByRole('button', { name: /Blue-Eyes Chaos \(Demo\)/i });
     await user.click(demoBtn);

@@ -275,6 +275,9 @@ importers:
       '@ygo-gaia/deck-core':
         specifier: workspace:*
         version: link:../../packages/deck-core
+      '@ygo-gaia/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       dexie:
         specifier: ^4.4.7
         version: 4.4.7
@@ -346,7 +349,11 @@ importers:
 
   packages/deck-core: {}
 
-  packages/engine: {}
+  packages/engine:
+    dependencies:
+      '@ygo-gaia/deck-core':
+        specifier: workspace:*
+        version: link:../deck-core
 
 packages:
 
