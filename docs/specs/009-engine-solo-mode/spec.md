@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-02
 - **Milestone:** M5 (preceded by the M2 `ocgcore-wasm` technical spike)
 
 ## Summary
@@ -48,7 +48,7 @@ The M4 Sandbox ([Spec 008](../008-sandbox-board/spec.md)) lets players goldfish 
 
 - **FR-001:** Reproducible Emscripten build in `packages/engine/wasm/` compiling a pinned `edo9300/ygopro-core` revision + C/WASM bridge (`create_duel`, `start_duel`, `process`, `set_responsei`, `set_responseb`, `query_field_card`, `get_message`) into `ocgcore.wasm` + ES6 JS glue.
 - **FR-002:** Extend `CardManifest` (`packages/deck-core/src/manifest.ts`) and `packages/card-data` (`sync-cards.yml`) to generate, validate, and publish `cards.<version>.cdb`, core Lua scripts bundle, and per-card `c<id>.lua` scripts to R2.
-- **FR-003:** Pure TypeScript binary reader/writer and typed `ocgcore` protocol parser/encoder in `packages/engine/src/protocol/` covering core duel lifecycle, board updates (`MSG_DRAW`, `MSG_MOVE`, `MSG_POS_CHANGE`, `MSG_SET`, `MSG_SUMMONING`, `MSG_SPSUMMONING`, `MSG_CHAINING`, `MSG_CHAIN_SOLVING`, `MSG_DAMAGE`, `MSG_RECOVER`, `MSG_NEW_TURN`, `MSG_NEW_PHASE`, `MSG_WIN`, etc.) and player selection prompts (`MSG_SELECT_IDLECMD`, `MSG_SELECT_BATTLECMD`, `MSG_SELECT_CHAIN`, `MSG_SELECT_CARD`, `MSG_SELECT_TRIBUTE`, `MSG_SELECT_PLACE`, `MSG_SELECT_DISFIELD`, `MSG_SELECT_POSITION`, `MSG_SELECT_OPTION`, `MSG_SELECT_YESNO`, `MSG_SELECT_EFFECTYN`, `MSG_SELECT_SUM`, `MSG_SELECT_UNSELECT_CARD`).
+- **FR-003:** Pure TypeScript binary reader/writer and typed `ocgcore` protocol parser/encoder in `packages/engine/src/protocol/` covering core duel lifecycle, board updates (`MSG_DRAW`, `MSG_MOVE`, `MSG_POS_CHANGE`, `MSG_SET`, `MSG_SUMMONING`, `MSG_SPSUMMONING`, `MSG_CHAINING`, `MSG_CHAIN_SOLVING`, `MSG_DAMAGE`, `MSG_RECOVER`, `MSG_PAY_LPCOST`, `MSG_LPUPDATE`, `MSG_NEW_TURN`, `MSG_NEW_PHASE`, `MSG_WIN`, etc.) and player selection prompts (`MSG_SELECT_IDLECMD`, `MSG_SELECT_BATTLECMD`, `MSG_SELECT_CHAIN`, `MSG_SELECT_CARD`, `MSG_SELECT_TRIBUTE`, `MSG_SELECT_PLACE`, `MSG_SELECT_DISFIELD`, `MSG_SELECT_POSITION`, `MSG_SELECT_OPTION`, `MSG_SELECT_YESNO`, `MSG_SELECT_EFFECTYN`, `MSG_SELECT_SUM`, `MSG_SELECT_UNSELECT_CARD`, `MSG_SORT_CARD`, `MSG_SORT_CHAIN`, `MSG_SELECT_COUNTER`, `MSG_ANNOUNCE_RACE`, `MSG_ANNOUNCE_ATTRIB`, `MSG_ANNOUNCE_NUMBER`, `MSG_ANNOUNCE_CARD`). See [`packages/engine/README.md`](../../../packages/engine/README.md) for the full `edo9300/ygopro-core` v11 wire matrix and coverage status.
 - **FR-004:** Pure duel state projection and accessible announcement formatter in `packages/engine/src/state/` mapping engine events into an immutable UI board model compatible with M4 zone semantics (`mmz`, `stz`, `emz`, `field`, `gy`, `banished`, `mainDeck`, `extraDeck`, `hand` for player & opponent) plus a structured duel log.
 - **FR-005:** Dedicated module Web Worker (`packages/engine/src/worker/`) that loads `ocgcore.wasm`, mounts `cards.cdb` and fetched Lua scripts into Emscripten's virtual FS, handles on-demand script callback resolution, caches assets in Cache Storage / IndexedDB, and runs an automatic pass controller for Goldfish and Dummy Opponent modes.
 - **FR-006:** Typed client bridge (`DuelEngineClient`) in `packages/engine` exposing async `init`, `step`, `respond`, `queryZone`, and `dispose` over `EngineWorkerRequest` / `EngineWorkerResponse`.
