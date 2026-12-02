@@ -5,9 +5,11 @@ import type {
   CardCandidate,
   CardLocationRef,
   ChainCandidate,
+  CounterCardCandidate,
   EngineMessage,
   IdleActivateCandidate,
   IdleCardCandidate,
+  SortCardCandidate,
   SumCandidate,
   TributeCandidate,
 } from './types.js';
@@ -79,8 +81,8 @@ function readSumCandidates(r: BinaryReader): SumCandidate[] {
       code: r.readUint32(),
       controller: r.readUint8(),
       location: r.readUint8(),
-      sequence: r.readUint8(),
-      subSequence: r.readUint8(),
+      sequence: r.readUint32(),
+      subSequence: r.readUint32(),
       value: r.readUint32(),
     });
   }
@@ -168,6 +170,10 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       return { type: 'damage', player: r.readUint8(), amount: r.readInt32() };
     case MSG.RECOVER:
       return { type: 'recover', player: r.readUint8(), amount: r.readInt32() };
+    case MSG.PAY_LPCOST:
+      return { type: 'pay_lpcost', player: r.readUint8(), amount: r.readUint32() };
+    case MSG.LPUPDATE:
+      return { type: 'lp_update', player: r.readUint8(), lp: r.readUint32() };
     case MSG.SELECT_IDLECMD: {
       const player = r.readUint8();
       const summonable = readIdleCandidates(r, 4);
@@ -270,8 +276,8 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
     case MSG.SELECT_TRIBUTE: {
       const player = r.readUint8();
       const cancelable = r.readUint8() !== 0;
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const count = r.readUint32();
       const candidates: TributeCandidate[] = [];
       for (let i = 0; i < count; i += 1) {
@@ -279,7 +285,7 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
           code: r.readUint32(),
           controller: r.readUint8(),
           location: r.readUint8(),
-          sequence: r.readUint8(),
+          sequence: r.readUint32(),
           releaseParam: r.readUint8(),
         });
       }
@@ -329,7 +335,7 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
         prompt: {
           kind: 'select_yesno',
           player: r.readUint8(),
-          descriptionId: r.readUint32(),
+          descriptionId: r.readUint64AsNumber(),
         },
       };
     case MSG.SELECT_EFFECTYN:
@@ -340,15 +346,15 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
           player: r.readUint8(),
           code: r.readUint32(),
           location: readLocationRef(r),
-          descriptionId: r.readUint32(),
+          descriptionId: r.readUint64AsNumber(),
         },
       };
     case MSG.SELECT_SUM: {
-      const selectMax = r.readUint8() !== 0;
       const player = r.readUint8();
+      const selectMax = r.readUint8() !== 0;
       const targetSum = r.readUint32();
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const mustSelect = readSumCandidates(r);
       const candidates = readSumCandidates(r);
       return {
@@ -369,8 +375,8 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       const player = r.readUint8();
       const finishable = r.readUint8() !== 0;
       const cancelable = r.readUint8() !== 0;
-      const min = r.readUint8();
-      const max = r.readUint8();
+      const min = r.readUint32();
+      const max = r.readUint32();
       const selectable = readCardCandidates(r);
       const unselectable = readCardCandidates(r);
       return {
@@ -385,6 +391,91 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
           selectable,
           unselectable,
         },
+      };
+    }
+    case MSG.SORT_CARD:
+    case MSG.SORT_CHAIN: {
+      const player = r.readUint8();
+      const count = r.readUint32();
+      const cards: SortCardCandidate[] = [];
+      for (let i = 0; i < count; i += 1) {
+        cards.push({
+          code: r.readUint32(),
+          controller: r.readUint8(),
+          location: r.readUint32(),
+          sequence: r.readUint32(),
+        });
+      }
+      return {
+        type: 'prompt',
+        prompt: {
+          kind: 'sort_card',
+          player,
+          isChain: msgId === MSG.SORT_CHAIN,
+          cards,
+        },
+      };
+    }
+    case MSG.SELECT_COUNTER: {
+      const player = r.readUint8();
+      const counterType = r.readUint16();
+      const count = r.readUint16();
+      const cardCount = r.readUint32();
+      const cards: CounterCardCandidate[] = [];
+      for (let i = 0; i < cardCount; i += 1) {
+        cards.push({
+          code: r.readUint32(),
+          controller: r.readUint8(),
+          location: r.readUint8(),
+          sequence: r.readUint8(),
+          available: r.readUint16(),
+        });
+      }
+      return {
+        type: 'prompt',
+        prompt: { kind: 'select_counter', player, counterType, count, cards },
+      };
+    }
+    case MSG.ANNOUNCE_RACE: {
+      const player = r.readUint8();
+      const count = r.readUint8();
+      const availableMask = r.readUint64AsNumber();
+      return {
+        type: 'prompt',
+        prompt: { kind: 'announce_race', player, count, availableMask },
+      };
+    }
+    case MSG.ANNOUNCE_ATTRIB: {
+      const player = r.readUint8();
+      const count = r.readUint8();
+      const availableMask = r.readUint32();
+      return {
+        type: 'prompt',
+        prompt: { kind: 'announce_attrib', player, count, availableMask },
+      };
+    }
+    case MSG.ANNOUNCE_NUMBER: {
+      const player = r.readUint8();
+      const count = r.readUint8();
+      const options: number[] = [];
+      for (let i = 0; i < count; i += 1) {
+        options.push(r.readUint64AsNumber());
+      }
+      return {
+        type: 'prompt',
+        prompt: { kind: 'announce_number', player, options },
+      };
+    }
+    case MSG.ANNOUNCE_CARD: {
+      const player = r.readUint8();
+      const count = r.readUint8();
+      const opcodes: number[] = [];
+      for (let i = 0; i < count; i += 1) {
+        opcodes.push(r.readUint64AsNumber());
+      }
+      return {
+        type: 'prompt',
+        prompt: { kind: 'announce_card', player, opcodes },
       };
     }
     default:

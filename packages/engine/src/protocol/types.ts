@@ -71,6 +71,21 @@ export interface SumCandidate extends CardCandidate {
   value: number;
 }
 
+export interface SortCardCandidate {
+  code: number;
+  controller: number;
+  location: number;
+  sequence: number;
+}
+
+export interface CounterCardCandidate {
+  code: number;
+  controller: number;
+  location: number;
+  sequence: number;
+  available: number;
+}
+
 export type EnginePrompt =
   | { kind: 'idle'; player: number; actions: IdleActionChoices }
   | { kind: 'battle'; player: number; actions: BattleActionChoices }
@@ -138,7 +153,24 @@ export type EnginePrompt =
       max: number;
       selectable: CardCandidate[];
       unselectable: CardCandidate[];
-    };
+    }
+  | {
+      kind: 'sort_card';
+      player: number;
+      isChain: boolean;
+      cards: SortCardCandidate[];
+    }
+  | {
+      kind: 'select_counter';
+      player: number;
+      counterType: number;
+      count: number;
+      cards: CounterCardCandidate[];
+    }
+  | { kind: 'announce_race'; player: number; count: number; availableMask: number }
+  | { kind: 'announce_attrib'; player: number; count: number; availableMask: number }
+  | { kind: 'announce_number'; player: number; options: number[] }
+  | { kind: 'announce_card'; player: number; opcodes: number[] };
 
 export type EngineMessage =
   | {
@@ -180,6 +212,8 @@ export type EngineMessage =
   | { type: 'chain_end' }
   | { type: 'damage'; player: number; amount: number }
   | { type: 'recover'; player: number; amount: number }
+  | { type: 'pay_lpcost'; player: number; amount: number }
+  | { type: 'lp_update'; player: number; lp: number }
   | { type: 'prompt'; prompt: EnginePrompt }
   | { type: 'unknown'; msgId: number; rawLength: number };
 
@@ -204,4 +238,10 @@ export type PlayerResponseChoice =
   | { kind: 'select_yesno'; yes: boolean }
   | { kind: 'select_effectyn'; yes: boolean }
   | { kind: 'select_sum'; indices: number[] }
-  | { kind: 'select_unselect_card'; index: number | null };
+  | { kind: 'select_unselect_card'; index: number | null }
+  | { kind: 'sort_card'; order: number[] | null }
+  | { kind: 'select_counter'; counts: number[] }
+  | { kind: 'announce_race'; raceMask: number }
+  | { kind: 'announce_attrib'; attribMask: number }
+  | { kind: 'announce_number'; index: number }
+  | { kind: 'announce_card'; code: number };

@@ -388,4 +388,138 @@ end
       runtime.dispose();
     },
   );
+
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'executes SelectUnselectCard, SelectYesNo, SortCard, PayLPCost, and AnnounceAttribute',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
+      });
+
+      const FULL_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetCost(s.cost)
+  e1:SetOperation(s.activate)
+  c:RegisterEffect(e1)
+end
+function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
+  if chk==0 then return Duel.CheckLPCost(tp,1000) and Duel.IsExistingMatchingCard(Card.IsAbleToGraveAsCost,tp,LOCATION_HAND,0,1,e:GetHandler()) end
+  Duel.PayLPCost(tp,1000)
+  local g=Duel.GetMatchingGroup(Card.IsAbleToGraveAsCost,tp,LOCATION_HAND,0,e:GetHandler())
+  local sg=Group.CreateGroup()
+  local tc=g:SelectUnselect(sg,tp,false,false,1,1)
+  if tc then sg:AddCard(tc) end
+  Duel.SendtoGrave(sg,REASON_COST+REASON_DISCARD)
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+  Duel.AnnounceAttribute(tp,1,0x3f)
+  Duel.SortDecktop(tp,tp,2)
+  if Duel.SelectYesNo(tp,100) then
+    Duel.Draw(tp,1,REASON_EFFECT)
+  end
+end
+`;
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile(
+        '/scripts/constant.lua',
+        `${MINIMAL_CONSTANT_LUA}\nREASON_COST = 0x0080\nREASON_DISCARD = 0x4000\n`,
+      );
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c99000004.lua', FULL_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      const deck = Array.from({ length: 40 }, () => 99000004);
+
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 11,
+        mode: 'goldfish',
+        main: deck,
+        extra: [],
+        cardCatalog: [
+          {
+            id: 99000004,
+            name: 'Test Full Protocol Spell',
+            frameType: 'spell',
+            typeFlags: ['Spell'],
+            atk: null,
+            def: null,
+            level: null,
+          },
+        ],
+      });
+
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      let buf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'activate', index: 0 }),
+      );
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      let sawUnselect = false;
+      let sawAttrib = false;
+      let sawSort = false;
+      let sawYesNo = false;
+
+      for (
+        let i = 0;
+        i < 14 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x08, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'select_unselect_card') {
+          sawUnselect = true;
+          buf = runtime.respond(encodePlayerResponse({ kind: 'select_unselect_card', index: 0 }));
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else if (state.activePrompt.kind === 'announce_attrib') {
+          sawAttrib = true;
+          buf = runtime.respond(
+            encodePlayerResponse({ kind: 'announce_attrib', attribMask: 0x02 }),
+          );
+        } else if (state.activePrompt.kind === 'sort_card') {
+          sawSort = true;
+          expect(state.activePrompt.cards).toHaveLength(2);
+          buf = runtime.respond(encodePlayerResponse({ kind: 'sort_card', order: [1, 0] }));
+        } else if (state.activePrompt.kind === 'select_yesno') {
+          sawYesNo = true;
+          buf = runtime.respond(encodePlayerResponse({ kind: 'select_yesno', yes: true }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      expect(sawUnselect).toBe(true);
+      expect(sawAttrib).toBe(true);
+      expect(sawSort).toBe(true);
+      expect(sawYesNo).toBe(true);
+      expect(state.lp[0]).toBe(7000);
+      expect(state.players[0].hand).toHaveLength(4);
+      runtime.dispose();
+    },
+  );
 });
