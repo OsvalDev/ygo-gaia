@@ -1,0 +1,140 @@
+import type { Card, Deck, EngineAssetsManifest } from '@ygo-gaia/deck-core';
+import {
+  applyEngineMessage,
+  createInitialDuelState,
+  DuelEngineClient,
+  type DuelBoardState,
+  type DuelWorkerTransport,
+  type PlayerResponseChoice,
+  type SoloMode,
+} from '@ygo-gaia/engine';
+import { create } from 'zustand';
+
+export interface DuelStoreState {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  loadingStage: 'assets' | 'wasm' | 'ready' | null;
+  backend: 'wasm' | 'scripted' | null;
+  errorMessage: string | null;
+  mode: SoloMode;
+  board: DuelBoardState;
+  lastAnnouncement: string;
+  client: DuelEngineClient | null;
+  setMode: (mode: SoloMode) => void;
+  startDuel: (options: {
+    deck: Deck;
+    cardsById: ReadonlyMap<number, Card>;
+    mode?: SoloMode;
+    seed?: number;
+    engineManifest?: EngineAssetsManifest;
+    transport?: DuelWorkerTransport;
+  }) => void;
+  respond: (choice: PlayerResponseChoice) => void;
+  resetDuel: () => void;
+}
+
+export const useDuelStore = create<DuelStoreState>((set, get) => ({
+  status: 'idle',
+  loadingStage: null,
+  backend: null,
+  errorMessage: null,
+  mode: 'goldfish',
+  board: createInitialDuelState(),
+  lastAnnouncement: '',
+  client: null,
+
+  setMode(mode) {
+    set({ mode });
+  },
+
+  startDuel({ deck, cardsById, mode, seed = 42, engineManifest, transport }) {
+    get().client?.dispose();
+
+    const activeMode = mode ?? get().mode;
+    const lookupName = (code: number) => cardsById.get(code)?.name ?? `Card #${String(code)}`;
+
+    set({
+      status: 'loading',
+      loadingStage: 'assets',
+      errorMessage: null,
+      mode: activeMode,
+      board: createInitialDuelState(),
+      lastAnnouncement: 'Starting solo duel.',
+    });
+
+    const client = new DuelEngineClient(
+      {
+        onLoading(stage) {
+          set({ loadingStage: stage });
+        },
+        onReady(backend) {
+          set({ status: 'ready', backend, loadingStage: 'ready' });
+        },
+        onMessages(messages) {
+          set((prev) => {
+            let nextBoard = prev.board;
+            let latestAnnouncement = prev.lastAnnouncement;
+            for (const msg of messages) {
+              const res = applyEngineMessage(nextBoard, msg, lookupName);
+              nextBoard = res.state;
+              if (res.announcement !== null) {
+                latestAnnouncement = res.announcement;
+              }
+            }
+            return {
+              board: nextBoard,
+              lastAnnouncement: latestAnnouncement,
+            };
+          });
+        },
+        onError(message) {
+          set({
+            status: 'error',
+            errorMessage: message,
+            lastAnnouncement: `Engine error: ${message}`,
+          });
+        },
+      },
+      transport,
+    );
+
+    const uniqueIds = Array.from(new Set([...deck.main, ...deck.extra]));
+    const cardCatalog = uniqueIds.map((id) => {
+      const card = cardsById.get(id);
+      return {
+        id,
+        name: card?.name ?? `Card #${String(id)}`,
+        frameType: card?.frameType ?? 'normal',
+        atk: typeof card?.atk === 'number' ? card.atk : null,
+        def: typeof card?.def === 'number' ? card.def : null,
+        level: card?.level ?? null,
+      };
+    });
+
+    set({ client });
+    client.init({
+      seed,
+      mode: activeMode,
+      main: [...deck.main],
+      extra: [...deck.extra],
+      cardCatalog,
+      ...(engineManifest !== undefined ? { engineManifest } : {}),
+    });
+  },
+
+  respond(choice) {
+    get().client?.respond(choice);
+  },
+
+  resetDuel() {
+    get().client?.dispose();
+    set({
+      status: 'idle',
+      loadingStage: null,
+      backend: null,
+      errorMessage: null,
+      board: createInitialDuelState(),
+      lastAnnouncement: 'Duel reset.',
+      client: null,
+    });
+  },
+}));

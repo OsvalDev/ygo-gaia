@@ -2,18 +2,25 @@ import { createHash } from 'node:crypto';
 
 import type { Card, CardManifest, CardsPayload, UpcomingBanlists } from '@ygo-gaia/deck-core';
 
+export interface EngineScriptsInput {
+  coreScripts: Readonly<Record<string, string>>;
+  cardScriptsSha?: string;
+}
+
 export interface BuildManifestOptions {
   cards: ReadonlyArray<Card>;
   babelCdbSha: string;
   lfListsSha: string;
   generatedAt?: string;
   upcomingBanlist?: UpcomingBanlists;
+  engineScripts?: EngineScriptsInput;
 }
 
 export interface BuiltCardsBundle {
   manifest: CardManifest;
   payload: CardsPayload;
   serializedPayload: string;
+  serializedCoreScripts?: string;
 }
 
 export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundle {
@@ -36,6 +43,19 @@ export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundl
     ...(hasUpcoming ? { upcomingBanlist: options.upcomingBanlist } : {}),
   };
 
+  let serializedCoreScripts: string | undefined;
+  let engine: CardManifest['engine'];
+  if (options.engineScripts !== undefined) {
+    serializedCoreScripts = JSON.stringify(options.engineScripts.coreScripts);
+    const scriptsSha256 = createHash('sha256').update(serializedCoreScripts, 'utf8').digest('hex');
+    engine = {
+      cdbUrl: `data/cards.${version}.cdb`,
+      scriptsCoreUrl: `scripts/core.${version}.json`,
+      scriptsBaseUrl: `scripts/${version}`,
+      scriptsSha256,
+    };
+  }
+
   const manifest: CardManifest = {
     version,
     generatedAt,
@@ -46,7 +66,11 @@ export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundl
     upstream: {
       babelCdbSha: options.babelCdbSha,
       lfListsSha: options.lfListsSha,
+      ...(options.engineScripts?.cardScriptsSha !== undefined
+        ? { cardScriptsSha: options.engineScripts.cardScriptsSha }
+        : {}),
     },
+    ...(engine !== undefined ? { engine } : {}),
     ...(hasUpcoming ? { upcomingBanlist: options.upcomingBanlist } : {}),
   };
 
@@ -54,5 +78,6 @@ export function buildCardsBundle(options: BuildManifestOptions): BuiltCardsBundl
     manifest,
     payload,
     serializedPayload: JSON.stringify(payload),
+    ...(serializedCoreScripts !== undefined ? { serializedCoreScripts } : {}),
   };
 }

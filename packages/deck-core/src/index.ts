@@ -61,6 +61,7 @@ export {
 export {
   type CardManifest,
   type CardsPayload,
+  type EngineAssetsManifest,
   type ImagesIndex,
   type UpcomingBanlist,
   type UpcomingBanlists,

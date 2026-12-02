@@ -13,9 +13,10 @@ Yu-Gi-Oh! and all related names, card names, card text, artwork and logos are tr
 - No advertising, subscriptions, donations tied to features, paywalls or sales.
 - No official logos or brand names in the project name or domain.
 
-## Data attribution
+## Data and engine attribution
 
-- Card database and scripts: [Project Ignis](https://github.com/ProjectIgnis) (BabelCDB, CardScripts, LFLists).
+- Rules engine: [edo9300/ygopro-core](https://github.com/edo9300/ygopro-core) (AGPL-3.0). Reproducible WebAssembly build scripts and C/WASM bridge are provided in `packages/engine/wasm/` in the [YGO Gaia repository](https://github.com/OsvalDev/ygo-gaia).
+- Card database and scripts: [Project Ignis](https://github.com/ProjectIgnis) (BabelCDB, CardScripts — AGPL-3.0, LFLists).
 - Card metadata and images: [YGOPRODeck API](https://ygoprodeck.com/api-guide/). Images are downloaded and self-hosted as requested by its terms, never hotlinked.
 
 ## Takedown and removal

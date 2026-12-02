@@ -9,6 +9,9 @@
       "default": "./src/index.ts"
     }
   },
+  "dependencies": {
+    "@ygo-gaia/deck-core": "workspace:*"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   }
