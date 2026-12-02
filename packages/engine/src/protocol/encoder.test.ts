@@ -88,10 +88,23 @@ describe('encodePlayerResponse', () => {
       index: 3,
     }) as Uint8Array;
     const unselectReader = new BinaryReader(unselectPick);
-    expect([
-      unselectReader.readInt32(),
-      unselectReader.readInt32(),
-      unselectReader.readInt32(),
-    ]).toEqual([0, 1, 3]);
+    expect([unselectReader.readInt32(), unselectReader.readInt32()]).toEqual([1, 3]);
+
+    const sortDefault = encodePlayerResponse({ kind: 'sort_card', order: null }) as Uint8Array;
+    expect(new BinaryReader(sortDefault).readInt8()).toBe(-1);
+
+    const sortCustom = encodePlayerResponse({ kind: 'sort_card', order: [1, 0] }) as Uint8Array;
+    expect(Array.from(sortCustom)).toEqual([1, 0]);
+
+    const counters = encodePlayerResponse({ kind: 'select_counter', counts: [1, 2] }) as Uint8Array;
+    const ctrReader = new BinaryReader(counters);
+    expect([ctrReader.readUint16(), ctrReader.readUint16()]).toEqual([1, 2]);
+
+    const race = encodePlayerResponse({ kind: 'announce_race', raceMask: 0x04 }) as Uint8Array;
+    expect(new BinaryReader(race).readUint64AsNumber()).toBe(0x04);
+
+    expect(encodePlayerResponse({ kind: 'announce_attrib', attribMask: 0x02 })).toBe(0x02);
+    expect(encodePlayerResponse({ kind: 'announce_number', index: 1 })).toBe(1);
+    expect(encodePlayerResponse({ kind: 'announce_card', code: 89631139 })).toBe(89631139);
   });
 });

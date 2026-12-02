@@ -228,6 +228,8 @@ export function formatDuelAnnouncement(
       return `${playerLabel(message.player)} took ${String(message.amount)} damage.`;
     case 'recover':
       return `${playerLabel(message.player)} gained ${String(message.amount)} LP.`;
+    case 'pay_lpcost':
+      return `${playerLabel(message.player)} paid ${String(message.amount)} LP.`;
     case 'win':
       return `${playerLabel(message.player)} won the duel.`;
     default:
@@ -440,6 +442,18 @@ export function applyEngineMessage(
       const pIdx = message.player === 1 ? 1 : 0;
       lp[pIdx] = lp[pIdx] + message.amount;
       return withAnnouncement({ ...state, lp }, announcement);
+    }
+    case 'pay_lpcost': {
+      const lp: [number, number] = [...state.lp] as [number, number];
+      const pIdx = message.player === 1 ? 1 : 0;
+      lp[pIdx] = Math.max(0, lp[pIdx] - message.amount);
+      return withAnnouncement({ ...state, lp }, announcement);
+    }
+    case 'lp_update': {
+      const lp: [number, number] = [...state.lp] as [number, number];
+      const pIdx = message.player === 1 ? 1 : 0;
+      lp[pIdx] = message.lp;
+      return { state: { ...state, lp }, announcement: null };
     }
     case 'win':
       return withAnnouncement(

@@ -2,10 +2,18 @@ import { POS } from '../protocol/constants.js';
 import type { EnginePrompt, PlayerResponseChoice } from '../protocol/types.js';
 import type { SoloMode } from '../state/types.js';
 
-/**
- * Computes an automatic pass/default response for opponent prompts (`player === 1`)
- * in Goldfish and Dummy Opponent solo modes.
- */
+function pickLowestBits(mask: number, count: number): number {
+  let picked = 0;
+  let remaining = count;
+  for (let bit = 0; bit < 32 && remaining > 0; bit += 1) {
+    const bitVal = 2 ** bit;
+    if (Math.floor(mask / bitVal) % 2 === 1) {
+      picked += bitVal;
+      remaining -= 1;
+    }
+  }
+  return picked;
+}
 export function computeAutoPassResponse(
   prompt: EnginePrompt,
   _mode: SoloMode,
@@ -60,5 +68,30 @@ export function computeAutoPassResponse(
       return { kind: 'select_sum', indices: [0] };
     case 'select_unselect_card':
       return { kind: 'select_unselect_card', index: null };
+    case 'sort_card':
+      return { kind: 'sort_card', order: null };
+    case 'select_counter': {
+      let rem = prompt.count;
+      const counts = prompt.cards.map((c) => {
+        const take = Math.min(rem, c.available);
+        rem -= take;
+        return take;
+      });
+      return { kind: 'select_counter', counts };
+    }
+    case 'announce_race':
+      return {
+        kind: 'announce_race',
+        raceMask: pickLowestBits(prompt.availableMask, prompt.count),
+      };
+    case 'announce_attrib':
+      return {
+        kind: 'announce_attrib',
+        attribMask: pickLowestBits(prompt.availableMask, prompt.count),
+      };
+    case 'announce_number':
+      return { kind: 'announce_number', index: 0 };
+    case 'announce_card':
+      return { kind: 'announce_card', code: 89631139 };
   }
 }

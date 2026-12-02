@@ -4,6 +4,45 @@ import { useState } from 'react';
 
 import { CardArtwork } from './CardArtwork.js';
 
+const ATTRIB_BITS: ReadonlyArray<{ bit: number; label: string }> = [
+  { bit: 0x01, label: 'EARTH' },
+  { bit: 0x02, label: 'WATER' },
+  { bit: 0x04, label: 'FIRE' },
+  { bit: 0x08, label: 'WIND' },
+  { bit: 0x10, label: 'LIGHT' },
+  { bit: 0x20, label: 'DARK' },
+  { bit: 0x40, label: 'DIVINE' },
+];
+
+const RACE_BITS: ReadonlyArray<{ bit: number; label: string }> = [
+  { bit: 0x1, label: 'Warrior' },
+  { bit: 0x2, label: 'Spellcaster' },
+  { bit: 0x4, label: 'Fairy' },
+  { bit: 0x8, label: 'Fiend' },
+  { bit: 0x10, label: 'Zombie' },
+  { bit: 0x20, label: 'Machine' },
+  { bit: 0x40, label: 'Aqua' },
+  { bit: 0x80, label: 'Pyro' },
+  { bit: 0x100, label: 'Rock' },
+  { bit: 0x200, label: 'Winged Beast' },
+  { bit: 0x400, label: 'Plant' },
+  { bit: 0x800, label: 'Insect' },
+  { bit: 0x1000, label: 'Thunder' },
+  { bit: 0x2000, label: 'Dragon' },
+  { bit: 0x4000, label: 'Beast' },
+  { bit: 0x8000, label: 'Beast-Warrior' },
+  { bit: 0x10000, label: 'Dinosaur' },
+  { bit: 0x20000, label: 'Fish' },
+  { bit: 0x40000, label: 'Sea Serpent' },
+  { bit: 0x80000, label: 'Reptile' },
+  { bit: 0x100000, label: 'Psychic' },
+  { bit: 0x200000, label: 'Divine-Beast' },
+  { bit: 0x400000, label: 'Creator God' },
+  { bit: 0x800000, label: 'Wyrm' },
+  { bit: 0x1000000, label: 'Cyberse' },
+  { bit: 0x2000000, label: 'Illusion' },
+];
+
 export interface DuelPromptPanelProps {
   readonly prompt: EnginePrompt | null;
   readonly cardsById: ReadonlyMap<number, Card>;
@@ -25,15 +64,42 @@ export function DuelPromptPanel({
   const [selectionState, setSelectionState] = useState<{
     promptRef: EnginePrompt | null;
     indices: number[];
-  }>({ promptRef: null, indices: [] });
+    counts: number[];
+  }>({ promptRef: null, indices: [], counts: [] });
+  const [declareQuery, setDeclareQuery] = useState('');
 
   const selectedIndices = selectionState.promptRef === prompt ? selectionState.indices : [];
+  const counterCounts =
+    prompt?.kind === 'select_counter'
+      ? selectionState.promptRef === prompt
+        ? selectionState.counts
+        : prompt.cards.map(() => 0)
+      : [];
 
   const toggleIndex = (idx: number) => {
     setSelectionState((prev) => {
       const current = prev.promptRef === prompt ? prev.indices : [];
       const next = current.includes(idx) ? current.filter((i) => i !== idx) : [...current, idx];
-      return { promptRef: prompt, indices: next };
+      return { promptRef: prompt, indices: next, counts: [] };
+    });
+  };
+
+  const adjustCounter = (idx: number, delta: number, maxAvailable: number, totalTarget: number) => {
+    setSelectionState((prev) => {
+      const base =
+        prev.promptRef === prompt && prev.counts.length > 0
+          ? [...prev.counts]
+          : prompt?.kind === 'select_counter'
+            ? prompt.cards.map(() => 0)
+            : [];
+      const cur = base[idx] ?? 0;
+      const totalUsed = base.reduce((s, n) => s + n, 0);
+      const nextVal = Math.max(0, Math.min(maxAvailable, cur + delta));
+      if (delta > 0 && totalUsed >= totalTarget) {
+        return prev;
+      }
+      base[idx] = nextVal;
+      return { promptRef: prompt, indices: [], counts: base };
     });
   };
 
@@ -379,7 +445,6 @@ export function DuelPromptPanel({
   }
 
   if (prompt.kind === 'select_sum') {
-    const allCandidates = [...prompt.mustSelect, ...prompt.candidates];
     return (
       <section
         aria-label="Sum Selection Prompt"
@@ -388,8 +453,27 @@ export function DuelPromptPanel({
         <h2 className="text-sm font-semibold text-cyan-200">
           Select Materials (Target Sum: {String(prompt.targetSum)})
         </h2>
+        {prompt.mustSelect.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium text-amber-300">Required Materials:</p>
+            <div className="flex flex-wrap gap-2">
+              {prompt.mustSelect.map((c, idx) => (
+                <div
+                  key={`must-${String(c.code)}-${String(idx)}`}
+                  className="flex w-20 flex-col items-center gap-1 rounded border border-amber-400/60 bg-amber-500/15 p-1 text-[11px]"
+                >
+                  <CardArtwork card={cardsById.get(c.code)} code={c.code} />
+                  <span className="line-clamp-1">{cardLabel(cardsById, c.code)}</span>
+                  <span className="font-mono text-[10px] text-amber-300">
+                    Val: {c.value & 0xffff}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          {allCandidates.map((c, idx) => {
+          {prompt.candidates.map((c, idx) => {
             const active = selectedIndices.includes(idx);
             return (
               <button
@@ -410,7 +494,9 @@ export function DuelPromptPanel({
               >
                 <CardArtwork card={cardsById.get(c.code)} code={c.code} />
                 <span className="line-clamp-1">{cardLabel(cardsById, c.code)}</span>
-                <span className="font-mono text-[10px] text-amber-300">Val: {c.value}</span>
+                <span className="font-mono text-[10px] text-amber-300">
+                  Val: {c.value & 0xffff}
+                </span>
               </button>
             );
           })}
@@ -424,6 +510,256 @@ export function DuelPromptPanel({
         >
           Confirm Sum
         </button>
+      </section>
+    );
+  }
+
+  if (prompt.kind === 'sort_card') {
+    const remainingCount = prompt.cards.length - selectedIndices.length;
+    return (
+      <section
+        aria-label="Sort Cards Prompt"
+        className="space-y-3 rounded-lg border border-cyan-400/60 bg-[#0b1022] p-3 text-slate-100"
+      >
+        <h2 className="text-sm font-semibold text-cyan-200">
+          {prompt.isChain ? 'Order Chain Links' : 'Order Cards'} (click in desired order, or keep
+          default)
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {prompt.cards.map((c, idx) => {
+            const orderPos = selectedIndices.indexOf(idx);
+            return (
+              <button
+                key={`sort-${String(c.code)}-${String(idx)}`}
+                type="button"
+                aria-pressed={orderPos >= 0}
+                onMouseEnter={() => {
+                  onInspectCard?.(c.code);
+                }}
+                onClick={() => {
+                  toggleIndex(idx);
+                }}
+                className={`relative flex w-20 flex-col items-center gap-1 rounded border p-1 text-[11px] ${
+                  orderPos >= 0
+                    ? 'border-cyan-300 bg-cyan-500/30 ring-2 ring-cyan-300'
+                    : 'border-white/20 bg-slate-900'
+                }`}
+              >
+                {orderPos >= 0 && (
+                  <span className="rounded bg-cyan-400 px-1.5 font-mono text-[10px] font-bold text-slate-950">
+                    #{orderPos + 1}
+                  </span>
+                )}
+                <CardArtwork card={cardsById.get(c.code)} code={c.code} />
+                <span className="line-clamp-2 leading-tight">{cardLabel(cardsById, c.code)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={remainingCount !== 0}
+            onClick={() => {
+              onRespond({ kind: 'sort_card', order: selectedIndices });
+            }}
+            className="rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50"
+          >
+            Confirm Order
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onRespond({ kind: 'sort_card', order: null });
+            }}
+            className="rounded border border-white/20 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200"
+          >
+            Keep Default Order
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (prompt.kind === 'select_counter') {
+    const totalSelected = counterCounts.reduce((s, n) => s + n, 0);
+    return (
+      <section
+        aria-label="Select Counters Prompt"
+        className="space-y-3 rounded-lg border border-cyan-400/60 bg-[#0b1022] p-3 text-slate-100"
+      >
+        <h2 className="text-sm font-semibold text-cyan-200">
+          Remove {String(prompt.count)} Counter(s) ({String(totalSelected)} / {String(prompt.count)}
+          )
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {prompt.cards.map((c, idx) => {
+            const cur = counterCounts[idx] ?? 0;
+            return (
+              <div
+                key={`ctr-${String(c.code)}-${String(idx)}`}
+                className="flex w-24 flex-col items-center gap-1 rounded border border-white/20 bg-slate-900 p-1.5 text-[11px]"
+              >
+                <CardArtwork card={cardsById.get(c.code)} code={c.code} />
+                <span className="line-clamp-1">{cardLabel(cardsById, c.code)}</span>
+                <span className="font-mono text-[10px] text-amber-300">
+                  {cur} / {c.available}
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Decrease counter for ${cardLabel(cardsById, c.code)}`}
+                    onClick={() => {
+                      adjustCounter(idx, -1, c.available, prompt.count);
+                    }}
+                    className="rounded border border-white/20 px-2 py-0.5 text-xs"
+                  >
+                    -
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Increase counter for ${cardLabel(cardsById, c.code)}`}
+                    onClick={() => {
+                      adjustCounter(idx, 1, c.available, prompt.count);
+                    }}
+                    className="rounded border border-cyan-400/60 px-2 py-0.5 text-xs text-cyan-200"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={totalSelected !== prompt.count}
+          onClick={() => {
+            onRespond({ kind: 'select_counter', counts: counterCounts });
+          }}
+          className="rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50"
+        >
+          Confirm Counters
+        </button>
+      </section>
+    );
+  }
+
+  if (prompt.kind === 'announce_race' || prompt.kind === 'announce_attrib') {
+    const isRace = prompt.kind === 'announce_race';
+    const options = (isRace ? RACE_BITS : ATTRIB_BITS).filter(
+      (opt) => Math.floor(prompt.availableMask / opt.bit) % 2 === 1,
+    );
+    const selectedMask = selectedIndices.reduce((m, bit) => m + bit, 0);
+    return (
+      <section
+        aria-label={isRace ? 'Declare Monster Type' : 'Declare Attribute'}
+        className="space-y-3 rounded-lg border border-cyan-400/60 bg-[#0b1022] p-3 text-slate-100"
+      >
+        <h2 className="text-sm font-semibold text-cyan-200">
+          Declare {String(prompt.count)} {isRace ? 'Monster Type(s)' : 'Attribute(s)'}
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {options.map((opt) => {
+            const active = selectedIndices.includes(opt.bit);
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  toggleIndex(opt.bit);
+                }}
+                className={`rounded border px-3 py-1.5 text-xs font-medium ${
+                  active
+                    ? 'border-cyan-300 bg-cyan-500/30 text-white ring-2 ring-cyan-300'
+                    : 'border-white/20 bg-slate-900 text-slate-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={selectedIndices.length !== prompt.count}
+          onClick={() => {
+            onRespond(
+              isRace
+                ? { kind: 'announce_race', raceMask: selectedMask }
+                : { kind: 'announce_attrib', attribMask: selectedMask },
+            );
+          }}
+          className="rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50"
+        >
+          Confirm Declaration
+        </button>
+      </section>
+    );
+  }
+
+  if (prompt.kind === 'announce_number') {
+    return (
+      <section
+        aria-label="Declare Number"
+        className="space-y-2 rounded-lg border border-cyan-400/60 bg-[#0b1022] p-3 text-slate-100"
+      >
+        <h2 className="text-sm font-semibold text-cyan-200">Declare a Number</h2>
+        <div className="flex flex-wrap gap-2">
+          {prompt.options.map((num, idx) => (
+            <button
+              key={`num-${String(idx)}-${String(num)}`}
+              type="button"
+              onClick={() => {
+                onRespond({ kind: 'announce_number', index: idx });
+              }}
+              className="rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+            >
+              {num}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (prompt.kind === 'announce_card') {
+    const query = declareQuery.trim().toLowerCase();
+    const matches = Array.from(cardsById.values())
+      .filter((c) => !c.isToken && (query.length === 0 || c.name.toLowerCase().includes(query)))
+      .slice(0, 12);
+    return (
+      <section
+        aria-label="Declare Card Name"
+        className="space-y-3 rounded-lg border border-cyan-400/60 bg-[#0b1022] p-3 text-slate-100"
+      >
+        <h2 className="text-sm font-semibold text-cyan-200">Declare a Card Name</h2>
+        <input
+          type="search"
+          aria-label="Search card name to declare"
+          value={declareQuery}
+          onChange={(e) => {
+            setDeclareQuery(e.target.value);
+          }}
+          placeholder="Type card name..."
+          className="w-full rounded border border-cyan-500/40 bg-[#070b18] px-3 py-1.5 text-xs text-slate-100"
+        />
+        <div className="flex flex-wrap gap-2">
+          {matches.map((c) => (
+            <button
+              key={`decl-${String(c.id)}`}
+              type="button"
+              onClick={() => {
+                setDeclareQuery('');
+                onRespond({ kind: 'announce_card', code: c.id });
+              }}
+              className="rounded border border-cyan-500/40 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-cyan-100 hover:bg-cyan-500/25"
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
       </section>
     );
   }

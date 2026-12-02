@@ -85,7 +85,47 @@ export function encodePlayerResponse(choice: PlayerResponseChoice): number | Uin
       return choice.yes ? 1 : 0;
     case 'select_sum':
       return encodeSelectedIndices(choice.indices);
-    case 'select_unselect_card':
-      return encodeSelectedIndices(choice.index === null ? null : [choice.index]);
+    case 'select_unselect_card': {
+      const writer = new BinaryWriter(choice.index === null ? 4 : 8);
+      if (choice.index === null) {
+        writer.writeInt32(-1);
+      } else {
+        writer.writeInt32(1);
+        writer.writeInt32(choice.index);
+      }
+      return writer.toUint8Array();
+    }
+    case 'sort_card': {
+      const writer = new BinaryWriter(choice.order === null ? 1 : choice.order.length);
+      if (choice.order === null) {
+        writer.writeInt8(-1);
+      } else {
+        for (const idx of choice.order) {
+          writer.writeInt8(idx);
+        }
+      }
+      return writer.toUint8Array();
+    }
+    case 'select_counter': {
+      const writer = new BinaryWriter(choice.counts.length * 2);
+      for (const c of choice.counts) {
+        writer.writeInt16(c);
+      }
+      return writer.toUint8Array();
+    }
+    case 'announce_race': {
+      const writer = new BinaryWriter(8);
+      const lo = choice.raceMask >>> 0;
+      const hi = Math.floor(choice.raceMask / 0x1_0000_0000) >>> 0;
+      writer.writeUint32(lo);
+      writer.writeUint32(hi);
+      return writer.toUint8Array();
+    }
+    case 'announce_attrib':
+      return choice.attribMask;
+    case 'announce_number':
+      return choice.index;
+    case 'announce_card':
+      return choice.code;
   }
 }

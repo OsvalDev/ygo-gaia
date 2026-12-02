@@ -108,9 +108,23 @@ export class BinaryWriter {
     return this;
   }
 
+  writeInt8(value: number): this {
+    this.ensureCapacity(1);
+    this.view.setInt8(this.length, value);
+    this.length += 1;
+    return this;
+  }
+
   writeUint16(value: number): this {
     this.ensureCapacity(2);
     this.view.setUint16(this.length, value, true);
+    this.length += 2;
+    return this;
+  }
+
+  writeInt16(value: number): this {
+    this.ensureCapacity(2);
+    this.view.setInt16(this.length, value, true);
     this.length += 2;
     return this;
   }
