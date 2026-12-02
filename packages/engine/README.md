@@ -16,13 +16,15 @@
 | Card Lua scripts | [`ProjectIgnis/CardScripts`](https://github.com/ProjectIgnis/CardScripts) | Core scripts (`constant.lua`, `utility.lua`, `proc_*.lua`) + per-card `c<id>.lua`                             |
 | Card database    | [`ProjectIgnis/BabelCDB`](https://github.com/ProjectIgnis/BabelCDB)       | Authoritative `id`, `alias`, `setcodes` (64-bit → 4×16-bit), `type`, `attribute`, `race`, `level`, stats      |
 
+> **Note (Node tests):** Because `ocgcore.wasm` is compiled with `-sENVIRONMENT=web,worker` (no Node `fs` import in `ocgcore.mjs`), Node unit tests (`worker/wasm-runtime.test.ts`) pass `wasmBinary` explicitly to the Emscripten factory.
+
 ---
 
 ## 2. End-to-End Connection Architecture
 
 ```
 DuelPage (/duel)
-  └─ DuelEngineClient (client.ts)
+  └─ DuelEngineClient (client.ts) — registers Main/Extra + all card.isToken entries
        └─ ES Module Web Worker (worker/duel.worker.ts, Vite worker.format = 'es')
             ├─ EngineAssetLoader (worker/assets.ts)
             │    ├─ Prod: fetches manifest.engine from Cloudflare R2
@@ -30,14 +32,20 @@ DuelPage (/duel)
             │    * Resolves card.alias → loads base c<alias>.lua for alt-arts
             │    * Mounts coreScripts + c<id>.lua into Emscripten mod.FS (/scripts/)
             ├─ OcgCoreWasmRuntime (worker/wasm-runtime.ts)
-            │    └─ Encodes CardMeta + setcodes (worker/card-data.ts) → _ygo_register_card
-            │    └─ Runs _ygo_start_duel / _ygo_process / _ygo_get_message / _ygo_set_response*
+            │    ├─ Encodes CardMeta + setcodes (worker/card-data.ts) → _ygo_register_card
+            │    ├─ Runs _ygo_start_duel / _ygo_process / _ygo_get_message / _ygo_set_response*
+            │    └─ queryFieldStats() (OCG_DuelQueryLocation → protocol/query.ts parseLocationQuery)
+            │         emits `field_stats` updates for MZONE live Level/Rank/ATK/DEF
             ├─ ScriptedRulesRuntime (worker/runtime.ts) — offline fallback if scripts missing
-            └─ computeAutoPassResponse (worker/controller.ts) — auto-passes player === 1 prompts
-                 ↓ postMessage(Uint8Array)
+            └─ computeAutoPassResponse (worker/controller.ts)
+                 * Auto-passes player === 1 prompts (Goldfish / Dummy)
+                 * Auto-passes empty non-forced SELECT_CHAIN windows for player === 0
+                 ↓ postMessage(Uint8Array | field_stats)
   parseEngineMessages (protocol/parser.ts)
        ↓
-  applyEngineMessage (state/reducer.ts) → DuelBoardView + DuelPromptPanel
+  applyEngineMessage (state/reducer.ts) → DuelCardSlot (currentLevel/Rank/Atk/Def)
+       ↓
+  DuelBoardView (direct-on-board idle/battle/select_place actions) + DuelPromptPanel (<dialog> modals)
 ```
 
 ---
