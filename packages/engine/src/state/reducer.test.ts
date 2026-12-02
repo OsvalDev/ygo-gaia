@@ -332,4 +332,22 @@ describe('DuelBoardState reducer', () => {
     expect(state.lp[0]).toBe(7600);
     expect(state.lp[1]).toBe(8200);
   });
+
+  it('tracks pay_lpcost and lp_update for both players', () => {
+    let state = createInitialDuelState();
+
+    const pay0 = applyEngineMessage(state, { type: 'pay_lpcost', player: 0, amount: 1000 });
+    state = pay0.state;
+    expect(state.lp[0]).toBe(7000);
+    expect(pay0.announcement).toBe('Player paid 1000 LP.');
+
+    const pay1 = applyEngineMessage(state, { type: 'pay_lpcost', player: 1, amount: 9000 });
+    state = pay1.state;
+    expect(state.lp[1]).toBe(0);
+    expect(pay1.announcement).toBe('Opponent paid 9000 LP.');
+
+    ({ state } = applyEngineMessage(state, { type: 'lp_update', player: 0, lp: 4000 }));
+    ({ state } = applyEngineMessage(state, { type: 'lp_update', player: 1, lp: 6500 }));
+    expect(state.lp).toEqual([4000, 6500]);
+  });
 });
