@@ -19,6 +19,9 @@ export function computeAutoPassResponse(
   _mode: SoloMode,
 ): PlayerResponseChoice | null {
   if (prompt.player !== 1) {
+    if (prompt.kind === 'chain' && prompt.chains.length === 0 && !prompt.forced) {
+      return { kind: 'chain', index: null };
+    }
     return null;
   }
 

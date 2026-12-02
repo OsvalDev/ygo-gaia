@@ -56,8 +56,7 @@ test.describe('Engine Solo Duel (/duel)', () => {
     const activateBtn = page.getByRole('button', { name: /^Activate /i }).first();
     if ((await activateBtn.count()) > 0) {
       await activateBtn.click();
-      await expect(page.getByRole('heading', { name: 'Chain Window' })).toBeVisible();
-      await page.getByRole('button', { name: 'Pass / Resolve Chain' }).click();
+      await expect(page.getByRole('heading', { name: 'Chain Window' })).toHaveCount(0);
     }
 
     // Enter Battle Phase and End Turn
