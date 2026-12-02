@@ -1,0 +1,4 @@
+{
+  "constant.lua": "-- Fixture constant definitions\nLOCATION_HAND = 0x02\nLOCATION_MZONE = 0x04\n",
+  "utility.lua": "-- Fixture utility helpers\nAuxiliary = {}\n"
+}

@@ -10,6 +10,13 @@ export interface UpcomingBanlists {
   ocg?: UpcomingBanlist;
 }
 
+export interface EngineAssetsManifest {
+  cdbUrl: string;
+  scriptsCoreUrl: string;
+  scriptsBaseUrl: string;
+  scriptsSha256: string;
+}
+
 export interface CardManifest {
   version: string;
   generatedAt: string;
@@ -20,7 +27,9 @@ export interface CardManifest {
   upstream: {
     babelCdbSha: string;
     lfListsSha: string;
+    cardScriptsSha?: string;
   };
+  engine?: EngineAssetsManifest;
   upcomingBanlist?: UpcomingBanlists;
 }
 

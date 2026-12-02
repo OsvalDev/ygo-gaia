@@ -99,4 +99,46 @@ describe('Atomic R2 publisher', () => {
     expect(puts[4]?.cacheControl).toBe(CACHE_IMMUTABLE);
     expect(puts[5]?.cacheControl).toBe(CACHE_MANIFEST);
   });
+
+  it('uploads engine CDB, core scripts bundle, and per-card Lua scripts before manifest.json', async () => {
+    const { storage, puts } = createMockStorage(null);
+    const engineManifest: CardManifest = {
+      ...SAMPLE_MANIFEST,
+      upstream: {
+        ...SAMPLE_MANIFEST.upstream,
+        cardScriptsSha: 'scripts789',
+      },
+      engine: {
+        cdbUrl: 'data/cards.2026-11-30-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.2026-11-30-deadbeef.json',
+        scriptsBaseUrl: 'scripts/2026-11-30-deadbeef',
+        scriptsSha256: 'abc123',
+      },
+    };
+
+    const result = await publishToR2(storage, {
+      manifest: engineManifest,
+      serializedPayload: '{"cards":[]}',
+      imagesIndex: { updatedAt: '2026-11-30T04:00:00.000Z', passcodes: [] },
+      newImages: new Map(),
+      engineAssets: {
+        cdbBuffer: Buffer.from('SQLite format 3'),
+        serializedCoreScripts: '{"constant.lua":"-- ok"}',
+        cardScripts: new Map([[89631139, '-- Blue-Eyes White Dragon']]),
+      },
+    });
+
+    expect(result.skipped).toBe(false);
+    expect(puts.map((p) => p.key)).toEqual([
+      'data/cards.2026-11-30-deadbeef.json',
+      'data/cards.2026-11-30-deadbeef.cdb',
+      'scripts/core.2026-11-30-deadbeef.json',
+      'scripts/2026-11-30-deadbeef/c89631139.lua',
+      'manifest.json',
+    ]);
+    expect(puts[1]?.cacheControl).toBe(CACHE_IMMUTABLE);
+    expect(puts[2]?.cacheControl).toBe(CACHE_IMMUTABLE);
+    expect(puts[3]?.cacheControl).toBe(CACHE_IMMUTABLE);
+    expect(puts[4]?.cacheControl).toBe(CACHE_MANIFEST);
+  });
 });
