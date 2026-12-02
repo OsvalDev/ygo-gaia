@@ -10,7 +10,7 @@ export interface OcgCoreModuleLike {
   _ygo_start_duel(pduel: number, options: number): void;
   _ygo_process(pduel: number): number;
   _ygo_set_responsei(pduel: number, value: number): void;
-  _ygo_set_responseb(pduel: number, ptr: number): void;
+  _ygo_set_responseb(pduel: number, ptr: number, len: number): void;
   _ygo_get_message(pduel: number, outPtrPtr: number): number;
   _ygo_end_duel(pduel: number): void;
   _malloc(size: number): number;
@@ -60,7 +60,7 @@ export class OcgCoreWasmRuntime implements DuelRuntime {
       const ptr = this.mod._malloc(value.byteLength);
       try {
         this.mod.HEAPU8.set(value, ptr);
-        this.mod._ygo_set_responseb(this.pduel, ptr);
+        this.mod._ygo_set_responseb(this.pduel, ptr, value.byteLength);
       } finally {
         this.mod._free(ptr);
       }

@@ -1,6 +1,6 @@
 /**
- * Thin C/WASM bridge over Project Ignis / edo9300 ygopro-core (AGPL-3.0).
- * Reads card data and Lua scripts from Emscripten's virtual filesystem (/scripts, /cards.json).
+ * Thin C/WASM bridge over edo9300/ygopro-core v11 OCG_* C API (AGPL-3.0).
+ * Reads card data from registered records and Lua scripts from Emscripten's virtual FS (/scripts).
  */
 #include <cstdint>
 #include <cstdio>
@@ -10,27 +10,35 @@
 #include <vector>
 
 #include "ocgapi.h"
-#include "card.h"
 
 namespace {
 
-std::unordered_map<uint32_t, card_data> g_cards;
-std::vector<uint8_t> g_script_buffer;
-std::vector<uint8_t> g_message_buffer(65536);
+struct StoredCard {
+  OCG_CardData data;
+  std::vector<uint16_t> setcodes;
+};
 
-uint32_t read_card_callback(uint32_t code, card_data* data) {
+std::unordered_map<uint32_t, StoredCard> g_cards;
+std::vector<uint8_t> g_script_buffer;
+
+void read_card_callback(void* /*payload*/, uint32_t code, OCG_CardData* data) {
+  if (!data) {
+    return;
+  }
   auto it = g_cards.find(code);
   if (it == g_cards.end()) {
-    std::memset(data, 0, sizeof(card_data));
-    return 0;
+    std::memset(data, 0, sizeof(OCG_CardData));
+    return;
   }
-  *data = it->second;
-  return 1;
+  *data = it->second.data;
+  data->setcodes = it->second.setcodes.data();
 }
 
-byte* read_script_callback(const char* script_name, int* len) {
-  if (!script_name || !len) {
-    return nullptr;
+void read_card_done_callback(void* /*payload*/, OCG_CardData* /*data*/) {}
+
+int read_script_callback(void* /*payload*/, OCG_Duel duel, const char* script_name) {
+  if (!script_name || !duel) {
+    return 0;
   }
   std::string path = script_name;
   if (path.rfind("./", 0) == 0) {
@@ -41,28 +49,27 @@ byte* read_script_callback(const char* script_name, int* len) {
 
   FILE* f = std::fopen(path.c_str(), "rb");
   if (!f) {
-    *len = 0;
-    return nullptr;
+    return 0;
   }
   std::fseek(f, 0, SEEK_END);
   long size = std::ftell(f);
   std::fseek(f, 0, SEEK_SET);
   if (size <= 0) {
     std::fclose(f);
-    *len = 0;
-    return nullptr;
+    return 0;
   }
   g_script_buffer.resize(static_cast<size_t>(size));
   size_t read_bytes = std::fread(g_script_buffer.data(), 1, static_cast<size_t>(size), f);
   std::fclose(f);
-  *len = static_cast<int>(read_bytes);
-  return g_script_buffer.data();
+
+  return OCG_LoadScript(
+      duel,
+      reinterpret_cast<const char*>(g_script_buffer.data()),
+      static_cast<uint32_t>(read_bytes),
+      script_name);
 }
 
-uint32_t handle_message_callback(void* /*pduel*/, uint32_t message_type) {
-  (void)message_type;
-  return 0;
-}
+void log_handler_callback(void* /*payload*/, const char* /*message*/, int /*type*/) {}
 
 }  // namespace
 
@@ -75,52 +82,90 @@ void ygo_register_card(
     uint32_t type,
     uint32_t level,
     uint32_t attribute,
-    uint32_t race,
+    uint64_t race,
     int32_t attack,
     int32_t defense,
     uint32_t lscale,
     uint32_t rscale,
     uint32_t link_marker) {
-  card_data data{};
-  data.code = code;
-  data.alias = alias;
-  data.setcode[0] = static_cast<uint16_t>(setcode & 0xffff);
-  data.setcode[1] = static_cast<uint16_t>((setcode >> 16) & 0xffff);
-  data.setcode[2] = static_cast<uint16_t>((setcode >> 32) & 0xffff);
-  data.setcode[3] = static_cast<uint16_t>((setcode >> 48) & 0xffff);
-  data.type = type;
-  data.level = level;
-  data.attribute = attribute;
-  data.race = race;
-  data.attack = attack;
-  data.defense = defense;
-  data.lscale = lscale;
-  data.rscale = rscale;
-  data.link_marker = link_marker;
-  g_cards[code] = data;
+  StoredCard entry{};
+  entry.data.code = code;
+  entry.data.alias = alias;
+  entry.setcodes.clear();
+  for (int i = 0; i < 4; ++i) {
+    uint16_t sc = static_cast<uint16_t>((setcode >> (i * 16)) & 0xffff);
+    if (sc != 0) {
+      entry.setcodes.push_back(sc);
+    }
+  }
+  entry.setcodes.push_back(0);
+  entry.data.setcodes = entry.setcodes.data();
+  entry.data.type = type;
+  entry.data.level = level;
+  entry.data.attribute = attribute;
+  entry.data.race = race;
+  entry.data.attack = attack;
+  entry.data.defense = defense;
+  entry.data.lscale = lscale;
+  entry.data.rscale = rscale;
+  entry.data.link_marker = link_marker;
+  g_cards[code] = std::move(entry);
 }
 
 uintptr_t ygo_create_duel(uint32_t seed) {
-  set_script_reader(read_script_callback);
-  set_card_reader(read_card_callback);
-  set_message_handler(handle_message_callback);
-  return create_duel(seed);
+  OCG_DuelOptions options{};
+  uint64_t base_seed = seed == 0 ? 1ULL : static_cast<uint64_t>(seed);
+  options.seed[0] = base_seed;
+  options.seed[1] = base_seed ^ 0x9e3779b97f4a7c15ULL;
+  options.seed[2] = base_seed ^ 0xbf58476d1ce4e5b9ULL;
+  options.seed[3] = base_seed ^ 0x94d049bb133111ebULL;
+  options.flags = 0;
+  options.team1 = {8000, 5, 1};
+  options.team2 = {8000, 5, 1};
+  options.cardReader = read_card_callback;
+  options.payload1 = nullptr;
+  options.scriptReader = read_script_callback;
+  options.payload2 = nullptr;
+  options.logHandler = log_handler_callback;
+  options.payload3 = nullptr;
+  options.cardReaderDone = read_card_done_callback;
+  options.payload4 = nullptr;
+  options.enableUnsafeLibraries = 0;
+
+  OCG_Duel duel = nullptr;
+  int status = OCG_CreateDuel(&duel, &options);
+  if (status != OCG_DUEL_CREATION_SUCCESS) {
+    return 0;
+  }
+  return reinterpret_cast<uintptr_t>(duel);
 }
 
-void ygo_start_duel(uintptr_t pduel, uint32_t options) {
-  start_duel(pduel, options);
+void ygo_start_duel(uintptr_t pduel, uint32_t /*options*/) {
+  if (pduel == 0) {
+    return;
+  }
+  OCG_StartDuel(reinterpret_cast<OCG_Duel>(pduel));
 }
 
-uint32_t ygo_process(uintptr_t pduel) {
-  return process(pduel);
+int32_t ygo_process(uintptr_t pduel) {
+  if (pduel == 0) {
+    return OCG_DUEL_STATUS_END;
+  }
+  return OCG_DuelProcess(reinterpret_cast<OCG_Duel>(pduel));
 }
 
 void ygo_set_responsei(uintptr_t pduel, int32_t value) {
-  set_responsei(pduel, value);
+  if (pduel == 0) {
+    return;
+  }
+  OCG_DuelSetResponse(reinterpret_cast<OCG_Duel>(pduel), &value, sizeof(int32_t));
 }
 
-void ygo_set_responseb(uintptr_t pduel, const uint8_t* buf) {
-  set_responseb(pduel, const_cast<byte*>(buf));
+void ygo_set_responseb(uintptr_t pduel, const uint8_t* buf, uint32_t len) {
+  if (pduel == 0 || !buf) {
+    return;
+  }
+  OCG_DuelSetResponse(reinterpret_cast<OCG_Duel>(pduel), buf, len);
 }
 
 int32_t ygo_query_field_card(
@@ -129,20 +174,43 @@ int32_t ygo_query_field_card(
     uint8_t location,
     uint32_t query_flag,
     uint8_t* buf,
-    int32_t use_cache) {
-  return query_field_card(pduel, playerid, location, query_flag, buf, use_cache);
+    int32_t /*use_cache*/) {
+  if (pduel == 0 || !buf) {
+    return 0;
+  }
+  OCG_QueryInfo info{};
+  info.flags = query_flag;
+  info.con = playerid;
+  info.loc = location;
+  info.seq = 0;
+  info.overlay_seq = 0;
+
+  uint32_t len = 0;
+  void* res = OCG_DuelQueryLocation(reinterpret_cast<OCG_Duel>(pduel), &len, &info);
+  if (!res || len == 0) {
+    return 0;
+  }
+  std::memcpy(buf, res, len);
+  return static_cast<int32_t>(len);
 }
 
 int32_t ygo_get_message(uintptr_t pduel, uint8_t** out_ptr) {
-  int32_t len = get_message(pduel, g_message_buffer.data());
-  if (out_ptr) {
-    *out_ptr = g_message_buffer.data();
+  if (pduel == 0) {
+    return 0;
   }
-  return len;
+  uint32_t len = 0;
+  void* msg = OCG_DuelGetMessage(reinterpret_cast<OCG_Duel>(pduel), &len);
+  if (out_ptr) {
+    *out_ptr = static_cast<uint8_t*>(msg);
+  }
+  return static_cast<int32_t>(len);
 }
 
 void ygo_end_duel(uintptr_t pduel) {
-  end_duel(pduel);
+  if (pduel == 0) {
+    return;
+  }
+  OCG_DestroyDuel(reinterpret_cast<OCG_Duel>(pduel));
 }
 
 }  // extern "C"
