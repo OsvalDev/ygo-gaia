@@ -522,4 +522,112 @@ end
       runtime.dispose();
     },
   );
+
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'spawns registered Token cards via Duel.CreateToken + SpecialSummon',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
+      });
+
+      const TOKEN_SPAWNER_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetOperation(s.activate)
+  c:RegisterEffect(e1)
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+  local token=Duel.CreateToken(tp,44308318)
+  Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
+end
+`;
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile('/scripts/constant.lua', `${MINIMAL_CONSTANT_LUA}\nPOS_FACEUP = 0x5\n`);
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c99000005.lua', TOKEN_SPAWNER_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      const deck = Array.from({ length: 40 }, () => 99000005);
+
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 5,
+        mode: 'goldfish',
+        main: deck,
+        extra: [],
+        cardCatalog: [
+          {
+            id: 99000005,
+            name: 'Test Token Spawner',
+            frameType: 'spell',
+            typeFlags: ['Spell'],
+            atk: null,
+            def: null,
+            level: null,
+          },
+          {
+            id: 44308318,
+            setcodes: [0x2f],
+            name: 'Ice Barrier Token',
+            frameType: 'token',
+            typeFlags: ['Monster', 'Normal', 'Token'],
+            attribute: 'WATER',
+            race: 'Aqua',
+            atk: 0,
+            def: 0,
+            level: 1,
+          },
+        ],
+      });
+
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      let buf = runtime.respond(
+        encodePlayerResponse({ kind: 'idle', action: 'activate', index: 0 }),
+      );
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      for (
+        let i = 0;
+        i < 10 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_place') {
+          const isMzone = (state.activePrompt.fieldMask & 0x1f) !== 0x1f;
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: isMzone ? 0x04 : 0x08, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else if (state.activePrompt.kind === 'select_position') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'select_position', position: 0x01 }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      expect(state.players[0].mmz.some((slot) => slot?.code === 44308318)).toBe(true);
+      runtime.dispose();
+    },
+  );
 });

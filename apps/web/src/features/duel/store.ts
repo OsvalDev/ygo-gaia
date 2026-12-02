@@ -110,7 +110,13 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
       transport,
     );
 
-    const uniqueIds = Array.from(new Set([...deck.main, ...deck.extra]));
+    const tokenIds: number[] = [];
+    for (const [id, card] of cardsById.entries()) {
+      if (card.isToken) {
+        tokenIds.push(id);
+      }
+    }
+    const uniqueIds = Array.from(new Set([...deck.main, ...deck.extra, ...tokenIds]));
     const cardCatalog = uniqueIds.map((id) => {
       const card = cardsById.get(id);
       const setcodes = card?.setcodes ?? setcodesById?.get(id);
