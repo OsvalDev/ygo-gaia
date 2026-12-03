@@ -184,4 +184,57 @@ describe('WebP image processor', () => {
       'https://fallback.test/jp/30.webp',
     ]);
   });
+
+  it('retries transient network errors (e.g. ECONNRESET) and skips persistently failing cards without aborting', async () => {
+    const pngBuffer = await createSyntheticPng(500, 720);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let attemptsForCard1 = 0;
+
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith('/1.webp')) {
+        attemptsForCard1 += 1;
+        if (attemptsForCard1 === 1) {
+          return Promise.reject(new TypeError('terminated'));
+        }
+        return Promise.resolve(new Response(new Uint8Array(pngBuffer), { status: 200 }));
+      }
+      if (url.endsWith('/2.webp')) {
+        return Promise.reject(new TypeError('terminated'));
+      }
+      if (url.endsWith('/3.webp')) {
+        return Promise.resolve(new Response('corrupt-image-bytes', { status: 200 }));
+      }
+      return Promise.resolve(new Response(new Uint8Array(pngBuffer), { status: 200 }));
+    });
+
+    const ready = new Map<number, ProcessedCardImages>();
+    const imageSources = new Map([
+      [1, { fullUrl: null, croppedUrl: null, fallbackFullUrls: ['https://fallback.test/1.webp'] }],
+      [2, { fullUrl: null, croppedUrl: null, fallbackFullUrls: ['https://fallback.test/2.webp'] }],
+      [3, { fullUrl: null, croppedUrl: null, fallbackFullUrls: ['https://fallback.test/3.webp'] }],
+      [4, { fullUrl: null, croppedUrl: null, fallbackFullUrls: ['https://fallback.test/4.webp'] }],
+    ]);
+
+    const summary = await processMissingImages({
+      imageSources,
+      existingIndex: { updatedAt: '2026-12-03T00:00:00Z', passcodes: [] },
+      maxPerSecond: 19,
+      fetchImpl: fetchMock,
+      onImageReady: (passcode, variants) => {
+        ready.set(passcode, variants);
+        return Promise.resolve();
+      },
+    });
+
+    expect(attemptsForCard1).toBe(2);
+    expect(summary.processedCount).toBe(2);
+    expect(summary.updatedPasscodes).toEqual([1, 4]);
+    expect(ready.has(1)).toBe(true);
+    expect(ready.has(2)).toBe(false);
+    expect(ready.has(3)).toBe(false);
+    expect(ready.has(4)).toBe(true);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });

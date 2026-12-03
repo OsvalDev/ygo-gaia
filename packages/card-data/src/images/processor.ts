@@ -58,24 +58,41 @@ async function fetchBinaryWithRetry(
   limiter: RateLimiter,
   fetchImpl: typeof fetch,
   maxAttempts = 3,
+  requestTimeoutMs = 15_000,
 ): Promise<Buffer | null> {
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     await limiter.waitTurn();
-    const response = await fetchImpl(url);
-    if (response.ok) {
-      const arrayBuf = await response.arrayBuffer();
-      return Buffer.from(arrayBuf);
-    }
-    if (response.status === 404) {
+    try {
+      const response = await fetchImpl(url, {
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      if (response.ok) {
+        const arrayBuf = await response.arrayBuffer();
+        return Buffer.from(arrayBuf);
+      }
+      if (response.status === 404) {
+        return null;
+      }
+      const isRetryableStatus = response.status === 429 || response.status >= 500;
+      if (isRetryableStatus && attempt < maxAttempts) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 250 * 2 ** (attempt - 1));
+        });
+        continue;
+      }
+      console.warn(`[card-data] Image fetch failed (${String(response.status)}) for ${url}`);
+      return null;
+    } catch (error) {
+      if (attempt < maxAttempts) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 250 * 2 ** (attempt - 1));
+        });
+        continue;
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(`[card-data] Image fetch error for ${url}: ${message}`);
       return null;
     }
-    if (attempt < maxAttempts && (response.status === 429 || response.status >= 500)) {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 250 * 2 ** (attempt - 1));
-      });
-      continue;
-    }
-    throw new Error(`Image fetch failed (${String(response.status)}) for ${url}`);
   }
   return null;
 }
@@ -149,7 +166,14 @@ export async function processMissingImages(
         ? await fetchBinaryWithRetry(urls.croppedUrl, limiter, fetchImpl)
         : null;
 
-    const variants = await convertCardImages(fullBuffer, croppedBuffer);
+    let variants: ProcessedCardImages;
+    try {
+      variants = await convertCardImages(fullBuffer, croppedBuffer);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(`[card-data] Image decode failed for passcode ${String(passcode)}: ${message}`);
+      continue;
+    }
     await options.onImageReady(passcode, variants);
     updatedPasscodes.add(passcode);
     processedCount += 1;
