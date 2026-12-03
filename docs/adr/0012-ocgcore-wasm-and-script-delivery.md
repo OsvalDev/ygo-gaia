@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-12-01
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-02
 
 ## Context
 
@@ -16,12 +16,12 @@ Milestone M5 ([Spec 009](../specs/009-engine-solo-mode/spec.md)) introduces a ru
 
 ## Decision
 
-1. **Reproducible self-hosted Emscripten build in a dedicated Web Worker:**
-   Compile `edo9300/ygopro-core` (C++17 + Lua) to WebAssembly using a pinned Emscripten Docker/CI build in `packages/engine/wasm/` with a thin C/WASM bridge (`create_duel`, `start_duel`, `process`, `set_responsei`, `set_responseb`, `query_field_card`, `get_message`). Instantiate `ocgcore.wasm` strictly inside a dedicated module Web Worker in `packages/engine`.
-2. **Lazy per-card script & CDB delivery from R2 with local caching:**
-   Extend `packages/card-data` (`sync-cards.yml`) to publish versioned `cards.<version>.cdb`, a compact core Lua scripts bundle (`constant.lua`, `utility.lua`, `proc_*.lua`), and per-card Lua scripts (`scripts/<version>/c<id>.lua`) to Cloudflare R2. When `/duel` mounts, the worker fetches only the core bundle, `cards.cdb`, and scripts for the active deck (plus on-demand `c<id>.lua` for spawned/referenced cards) and caches them in Cache Storage / IndexedDB for offline reuse.
+1. **Reproducible self-hosted Emscripten build in an ES module Web Worker:**
+   Compile `edo9300/ygopro-core` (C++17 + Lua) to WebAssembly using a pinned Emscripten Docker/CI build (`-sENVIRONMENT=web,worker -sEXPORT_ES6=1 -sFORCE_FILESYSTEM=1`) in `packages/engine/wasm/` with a thin C/WASM bridge (`ygo_register_card`, `ygo_create_duel`, `ygo_new_card`, `ygo_start_duel`, `ygo_process`, `ygo_set_responsei`, `ygo_set_responseb`, `ygo_query_field_card`, `ygo_get_message`, `ygo_end_duel`). Instantiate `ocgcore.wasm` strictly inside a dedicated ES module Web Worker (`worker.format = 'es'` in `apps/web/vite.config.ts`) in `packages/engine`.
+2. **Lazy per-card script delivery from R2 & in-memory card/token registration:**
+   Extend `packages/card-data` (`sync-cards.yml`) to publish `cards.<version>.cdb`, a compact core Lua scripts bundle (`scripts/core.<scriptsVersion>.json`), and per-card Lua scripts (`scripts/<scriptsVersion>/c<id>.lua`) concurrently to Cloudflare R2 using independent `scriptsVersion` (`cardScriptsSha`). When `/duel` mounts, the worker fetches only the core bundle and scripts for the active deck (resolving `card.alias` to base `c<alias>.lua` scripts), caches them in Cache Storage / IndexedDB, and registers deck cards plus all `card.isToken` catalog entries in memory via `_ygo_register_card`.
 3. **Dedicated lazy-loaded `/duel` route with Goldfish & Dummy Opponent modes:**
-   Mount the rules-enforced duel UI on a lazy-loaded `/duel` route in `apps/web` (linked from the `AppShell` navbar and `/deck`), reusing M4 Sandbox board components (`apps/web/src/features/sandbox/components/*`) and supporting both **Goldfish** (passive opponent) and **Dummy Opponent** (opponent holds a basic deck/monsters so targeting, destruction, and Battle Phase interactions can be tested).
+   Mount the rules-enforced duel UI on a lazy-loaded `/duel` route in `apps/web` (linked from the `AppShell` navbar and `/deck`), following M4 Sandbox board geometry via dedicated engine components (`DuelBoardView` for direct-on-board actions and live stats, `CardPreviewSidebar`, and native `<dialog>` modal overlays in `DuelPromptPanel`) and supporting both **Goldfish** (passive opponent) and **Dummy Opponent** (opponent holds a basic deck/monsters so targeting, destruction, and Battle Phase interactions can be tested).
 4. **CSP `'wasm-unsafe-eval'` in `script-src`:**
    Add `'wasm-unsafe-eval'` to `script-src` in `apps/web/vite.config.ts` (`cloudflareHeadersPlugin`) and `apps/web/public/_headers`. Keep `'unsafe-eval'` forbidden. Maintain full AGPL-3.0 source-offer and attribution notices in `LEGAL.md`, the app footer, and `/duel`.
 

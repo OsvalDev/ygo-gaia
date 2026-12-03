@@ -4,7 +4,7 @@ import { CardDetailDialog } from './components/CardDetailDialog.js';
 import { CardResults } from './components/CardResults.js';
 import { FilterPanel } from './components/FilterPanel.js';
 import { SearchToolbar } from './components/SearchToolbar.js';
-import { filterCards, sortCards } from './filters.js';
+import { filterCards, filterSearchVisibleCards, sortCards } from './filters.js';
 import { loadCardCatalog, resetLocalCatalogDb } from './loader.js';
 import { createSearchClient, type SearchClient } from './searchClient.js';
 import { useCardSearchStore } from './store.js';
@@ -63,28 +63,30 @@ export function CardSearchPage() {
     };
   }, [setSearchResults]);
 
-  useEffect(() => {
-    if (cards.length > 0) {
-      searchClientRef.current?.init(cards);
-    }
-  }, [cards]);
+  const searchableCards = useMemo(() => filterSearchVisibleCards(cards), [cards]);
 
   useEffect(() => {
-    if (cards.length === 0) {
+    if (searchableCards.length > 0) {
+      searchClientRef.current?.init(searchableCards);
+    }
+  }, [searchableCards]);
+
+  useEffect(() => {
+    if (searchableCards.length === 0) {
       return;
     }
     searchClientRef.current?.search(filters.query);
-  }, [cards.length, filters.query]);
+  }, [searchableCards.length, filters.query]);
 
   const availableArchetypes = useMemo(() => {
     const set = new Set<string>();
-    for (const card of cards) {
+    for (const card of searchableCards) {
       for (const arch of card.archetypes) {
         set.add(arch);
       }
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [cards]);
+  }, [searchableCards]);
 
   const matchingIdSet = useMemo(
     () => (searchMatchIds !== null ? new Set(searchMatchIds) : null),
@@ -103,16 +105,16 @@ export function CardSearchPage() {
   }, [searchMatchIds]);
 
   const visibleCards = useMemo(() => {
-    const filtered = filterCards(cards, filters, matchingIdSet);
+    const filtered = filterCards(searchableCards, filters, matchingIdSet);
     return sortCards(filtered, filters.sortBy, filters.sortDir, relevanceRank);
-  }, [cards, filters, matchingIdSet, relevanceRank]);
+  }, [searchableCards, filters, matchingIdSet, relevanceRank]);
 
   const selectedCard = useMemo(
     () =>
       filters.selectedCardId !== null
-        ? (cards.find((card) => card.id === filters.selectedCardId) ?? null)
+        ? (searchableCards.find((card) => card.id === filters.selectedCardId) ?? null)
         : null,
-    [cards, filters.selectedCardId],
+    [searchableCards, filters.selectedCardId],
   );
 
   const handleResetStorage = useCallback(() => {

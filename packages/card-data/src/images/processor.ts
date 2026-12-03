@@ -128,12 +128,24 @@ export async function processMissingImages(
     }
     const [passcode, urls] = entry;
 
-    const fullBuffer = await fetchBinaryWithRetry(urls.fullUrl, limiter, fetchImpl);
+    let fullBuffer =
+      urls.fullUrl !== null ? await fetchBinaryWithRetry(urls.fullUrl, limiter, fetchImpl) : null;
+    const usedPrimary = fullBuffer !== null;
+
+    if (fullBuffer === null && urls.fallbackFullUrls !== undefined) {
+      for (const fallbackUrl of urls.fallbackFullUrls) {
+        fullBuffer = await fetchBinaryWithRetry(fallbackUrl, limiter, fetchImpl);
+        if (fullBuffer !== null) {
+          break;
+        }
+      }
+    }
+
     if (fullBuffer === null) {
       continue;
     }
     const croppedBuffer =
-      urls.croppedUrl !== null
+      usedPrimary && urls.croppedUrl !== null
         ? await fetchBinaryWithRetry(urls.croppedUrl, limiter, fetchImpl)
         : null;
 

@@ -58,7 +58,10 @@ export function AppShell({ children }: AppShellProps) {
             Unofficial, non-commercial fan project. Card names, text and artwork belong to their
             respective owners.
           </p>
-          <p>
+          <p className="flex items-center gap-4">
+            <Link to="/audit" className="underline">
+              Catalog Audit
+            </Link>
             <a
               href="https://github.com/OsvalDev/ygo-gaia"
               target="_blank"

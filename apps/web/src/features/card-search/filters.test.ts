@@ -6,7 +6,9 @@ import fixtureCardsJson from '../../../../../packages/card-data/fixtures/cards.f
 import {
   DEFAULT_FILTER_STATE,
   filterCards,
+  filterSearchVisibleCards,
   hasActiveFilters,
+  isAlternateArtVariant,
   parseFilterParams,
   serializeFilterParams,
   sortCards,
@@ -100,5 +102,87 @@ describe('Card filter engine, sorting, and URL codec', () => {
     const parsed = parseFilterParams(new URLSearchParams(serialized.toString()));
     expect(parsed).toEqual(custom);
     expect(serializeFilterParams(DEFAULT_FILTER_STATE).toString()).toBe('');
+  });
+
+  it('hides Tokens and redundant imageless alt-art variants while preserving different-name alias cards and fallback-less variants', () => {
+    const baseDarkMagician = FIXTURE_CARDS.find((c) => c.id === 46986414);
+    const altDarkMagician = FIXTURE_CARDS.find((c) => c.id === 46986415);
+    const harpieLady = FIXTURE_CARDS.find((c) => c.id === 76812113);
+    const harpieLady1 = FIXTURE_CARDS.find((c) => c.id === 91932350);
+    const sheepToken = FIXTURE_CARDS.find((c) => c.id === 73915052);
+
+    expect(
+      baseDarkMagician && altDarkMagician && harpieLady && harpieLady1 && sheepToken,
+    ).toBeDefined();
+    if (!baseDarkMagician || !altDarkMagician || !harpieLady || !harpieLady1 || !sheepToken) {
+      return;
+    }
+
+    const withBaseImg: Card[] = [
+      {
+        ...baseDarkMagician,
+        image: {
+          small: 'images/small/46986414.webp',
+          large: 'images/large/46986414.webp',
+          cropped: null,
+        },
+      },
+      {
+        ...altDarkMagician,
+        image: { small: null, large: null, cropped: null },
+      },
+      {
+        ...harpieLady,
+        image: {
+          small: 'images/small/76812113.webp',
+          large: 'images/large/76812113.webp',
+          cropped: null,
+        },
+      },
+      {
+        ...harpieLady1,
+        image: { small: null, large: null, cropped: null },
+      },
+      {
+        ...sheepToken,
+        image: {
+          small: 'images/small/73915052.webp',
+          large: 'images/large/73915052.webp',
+          cropped: null,
+        },
+      },
+    ];
+
+    const byId = new Map(withBaseImg.map((c) => [c.id, c]));
+    expect(isAlternateArtVariant(altDarkMagician, byId)).toBe(true);
+    expect(isAlternateArtVariant(harpieLady1, byId)).toBe(false);
+
+    const visibleIds = filterSearchVisibleCards(withBaseImg).map((c) => c.id);
+    expect(visibleIds).toEqual([46986414, 76812113, 91932350]);
+
+    // When the base card also lacks an image, the variant stays visible with placeholder
+    const withoutBaseImg = withBaseImg.map((c) =>
+      c.id === 46986414 ? { ...c, image: { small: null, large: null, cropped: null } } : c,
+    );
+    expect(filterSearchVisibleCards(withoutBaseImg).map((c) => c.id)).toEqual([
+      46986414, 46986415, 76812113, 91932350,
+    ]);
+
+    // When the alt-art variant has its own image, it stays visible alongside the base card
+    const withAltImg = withBaseImg.map((c) =>
+      c.id === 46986415
+        ? {
+            ...c,
+            image: {
+              small: 'images/small/46986415.webp',
+              large: 'images/large/46986415.webp',
+              cropped: null,
+            },
+          }
+        : c,
+    );
+    expect(filterSearchVisibleCards(withAltImg).map((c) => c.id)).toEqual([
+      46986414, 46986415, 76812113, 91932350,
+    ]);
   });
 });

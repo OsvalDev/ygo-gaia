@@ -7,7 +7,12 @@ import { parseLfList, resolveBanlistForCards } from '../banlist/parser.js';
 import { normalizeRawCard, type RawCdbRow } from '../cdb/decode.js';
 
 import { fetchYgoProDeckCatalog, selectOfficialCdbFiles } from './fetch.js';
-import { mergeCardMetadata, type YgoProDeckCardEntry } from './merger.js';
+import {
+  DEFAULT_FALLBACK_IMAGE_TEMPLATES,
+  mergeCardMetadata,
+  parseFallbackImageTemplates,
+  type YgoProDeckCardEntry,
+} from './merger.js';
 
 const FIXTURES_DIR = resolve(import.meta.dirname, '../../fixtures');
 const RAW_CARDS = JSON.parse(
@@ -94,6 +99,68 @@ describe('Upstream merger and fetcher', () => {
       'release-betb.cdb',
       'release-dbgv.cdb',
       'prerelease-imph.cdb',
+    ]);
+  });
+
+  it('parses ordered fallback image templates and rejects templates missing {id}', () => {
+    expect(parseFallbackImageTemplates(undefined)).toEqual([]);
+    expect(parseFallbackImageTemplates('   ')).toEqual([]);
+    expect(
+      parseFallbackImageTemplates(
+        ' https://cdn.233.momobako.com/ygoimg/en/{id}.webp , https://cdn.233.momobako.com/ygoimg/jp/{id}.webp ',
+      ),
+    ).toEqual(DEFAULT_FALLBACK_IMAGE_TEMPLATES);
+    expect(() => parseFallbackImageTemplates('https://example.test/no-placeholder.webp')).toThrow(
+      '{id}',
+    );
+  });
+
+  it('populates fallback URLs for BabelCDB cards absent from YGOPRODeck and emits small/large with cropped: null', () => {
+    const cdbCards = RAW_CARDS.map(normalizeRawCard).filter(
+      (c): c is NonNullable<typeof c> => c !== null,
+    );
+    const banlists = resolveBanlistForCards(
+      cdbCards,
+      parseLfList(TCG_LFLIST),
+      parseLfList(OCG_LFLIST),
+    );
+    const availableImagePasscodes = new Set([99000001, 73915052]);
+
+    const { cards, imageSources } = mergeCardMetadata({
+      cdbCards,
+      banlists,
+      ygoProDeckCards: YGOPRO_FIXTURE.data,
+      availableImagePasscodes,
+      fallbackImageTemplates: DEFAULT_FALLBACK_IMAGE_TEMPLATES,
+    });
+
+    expect(imageSources.get(99000001)).toEqual({
+      fullUrl: null,
+      croppedUrl: null,
+      fallbackFullUrls: [
+        'https://cdn.233.momobako.com/ygoimg/en/99000001.webp',
+        'https://cdn.233.momobako.com/ygoimg/jp/99000001.webp',
+      ],
+    });
+
+    const ocgOnly = cards.find((c) => c.id === 99000001);
+    expect(ocgOnly?.image).toEqual({
+      small: 'images/small/99000001.webp',
+      large: 'images/large/99000001.webp',
+      cropped: null,
+    });
+
+    const token = cards.find((c) => c.id === 73915052);
+    expect(token?.image).toEqual({
+      small: 'images/small/73915052.webp',
+      large: 'images/large/73915052.webp',
+      cropped: null,
+    });
+
+    // Primary cards also carry fallbackFullUrls in case YGOPRODeck returns 404
+    expect(imageSources.get(89631139)?.fallbackFullUrls).toEqual([
+      'https://cdn.233.momobako.com/ygoimg/en/89631139.webp',
+      'https://cdn.233.momobako.com/ygoimg/jp/89631139.webp',
     ]);
   });
 });

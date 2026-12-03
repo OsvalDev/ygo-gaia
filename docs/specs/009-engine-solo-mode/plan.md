@@ -4,18 +4,18 @@
 - **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-12-01
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-02
 
 ## Technical approach
 
-Implement a rules-enforced solo duel engine by compiling a pinned revision of `edo9300/ygopro-core` to WebAssembly via Emscripten (`packages/engine/wasm/`), extending `packages/card-data` to publish `cards.<version>.cdb` and lazy-loadable Lua scripts to R2, building a pure TypeScript binary protocol parser/encoder and duel state reducer (`packages/engine/src/protocol/`, `packages/engine/src/state/`), isolating execution inside a dedicated module Web Worker (`packages/engine/src/worker/`), and mounting a lazy-loaded `/duel` route (`apps/web/src/features/duel/`) that reuses the M4 Sandbox board components ([ADR 0011](../../adr/0011-sandbox-board-rendering.md), [ADR 0012](../../adr/0012-ocgcore-wasm-and-script-delivery.md)).
+Implement a rules-enforced solo duel engine by compiling a pinned revision of `edo9300/ygopro-core` to WebAssembly via Emscripten (`packages/engine/wasm/`), extending `packages/card-data` to publish `cards.<version>.cdb` and lazy-loadable Lua scripts to R2, building a pure TypeScript binary protocol parser/encoder and duel state reducer (`packages/engine/src/protocol/`, `packages/engine/src/state/`), isolating execution inside a dedicated ES module Web Worker (`packages/engine/src/worker/`), and mounting a lazy-loaded `/duel` route (`apps/web/src/features/duel/`) that follows the M4 Sandbox board geometry ([ADR 0011](../../adr/0011-sandbox-board-rendering.md), [ADR 0012](../../adr/0012-ocgcore-wasm-and-script-delivery.md)).
 
 ### 1. Reproducible `ocgcore-wasm` Emscripten build (`FR-001`, `AC-1.1`, `NFR-004`)
 
 - `packages/engine/wasm/`:
   - Pin `edo9300/ygopro-core` commit SHA and Emscripten SDK version in a `Dockerfile` and `build.sh` script.
-  - Implement `bridge.cpp` exporting C ABI functions (`ygo_create_duel`, `ygo_start_duel`, `ygo_process`, `ygo_set_responsei`, `ygo_set_responseb`, `ygo_query_field_card`, `ygo_get_message`, `ygo_end_duel`) plus Emscripten callbacks for `card_reader` (reading from mounted `cards.cdb` via SQLite or pre-indexed binary lookup) and `script_reader` (reading `/scripts/c<id>.lua` and `/scripts/utility.lua` from Emscripten `FS`).
-  - Compile with `-sMODULARIZE=1 -sEXPORT_ES6=1 -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=worker` to produce `ocgcore.wasm` and `ocgcore.mjs`.
+  - Implement `bridge.cpp` exporting C ABI functions (`ygo_register_card`, `ygo_create_duel`, `ygo_new_card`, `ygo_start_duel`, `ygo_process`, `ygo_set_responsei`, `ygo_set_responseb`, `ygo_query_field_card`, `ygo_get_message`, `ygo_end_duel`) plus callbacks for card metadata lookup (populated in memory via `ygo_register_card`) and `script_reader` (reading `/scripts/c<id>.lua` and core scripts from Emscripten `FS`).
+  - Compile with `-sMODULARIZE=1 -sEXPORT_ES6=1 -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web,worker -sFORCE_FILESYSTEM=1` to produce `ocgcore.wasm` and `ocgcore.mjs`; configure `worker: { format: 'es' }` in `apps/web/vite.config.ts`.
   - Add a GitHub Actions workflow (`.github/workflows/build-wasm.yml`) or build verification job so the WASM artifact is reproducible and AGPL-3.0 corresponding source is always in-repo.
 
 ### 2. Pipeline for `cards.cdb` & lazy Lua scripts (`FR-002`, `AC-1.2`, `AC-2.1`)
@@ -25,40 +25,42 @@ Implement a rules-enforced solo duel engine by compiling a pinned revision of `e
 - `packages/card-data`:
   - Extend `sync-cards.yml` and CLI publisher (`src/publish/`) to upload:
     - `data/cards.<version>.cdb` (BabelCDB SQLite database matching the manifest version).
-    - `scripts/core.<version>.json` (compact map of `constant.lua`, `utility.lua`, and `proc_*.lua`).
-    - `scripts/<version>/c<id>.lua` (individual per-card scripts from Project Ignis `CardScripts`).
-  - Maintain fixture equivalents for offline unit and E2E tests.
+    - `scripts/core.<scriptsVersion>.json` (compact map of `constant.lua`, `utility.lua`, and `proc_*.lua`, where `scriptsVersion` is derived from `cardScriptsSha` / core scripts hash).
+    - `scripts/<scriptsVersion>/c<id>.lua` (individual per-card scripts from Project Ignis `CardScripts`, uploaded concurrently).
+  - Refresh the cached manifest in IndexedDB (`apps/web/src/features/card-search/loader.ts`) whenever `manifest.engine` changes even if `manifest.sha256` is unchanged, and maintain fixture equivalents for offline unit and E2E tests.
 
 ### 3. Pure TypeScript binary protocol & duel state (`FR-003`, `FR-004`, `AC-2.2`, `NFR-001`)
 
 - `packages/engine/src/protocol/`:
-  - `reader.ts` / `writer.ts`: Bounds-checked `DataView` / `Uint8Array` binary reader and writer (zero `any`, explicit error handling).
-  - `constants.ts`: `ocgcore` message IDs (`MSG_*`), locations (`LOCATION_*`), positions (`POS_*`), and player response formats.
-  - `parser.ts`: Pure `parseEngineMessages(payload: Uint8Array): EngineMessage[]` decoding duel events (`MSG_START`, `MSG_DRAW`, `MSG_MOVE`, `MSG_POS_CHANGE`, `MSG_SET`, `MSG_SUMMONING`, `MSG_SPSUMMONING`, `MSG_CHAINING`, `MSG_CHAIN_SOLVING`, `MSG_CHAIN_SOLVED`, `MSG_DAMAGE`, `MSG_RECOVER`, `MSG_NEW_TURN`, `MSG_NEW_PHASE`, `MSG_WIN`) and decision prompts (`MSG_SELECT_IDLECMD`, `MSG_SELECT_BATTLECMD`, `MSG_SELECT_CHAIN`, `MSG_SELECT_CARD`, `MSG_SELECT_TRIBUTE`, `MSG_SELECT_PLACE`, `MSG_SELECT_DISFIELD`, `MSG_SELECT_POSITION`, `MSG_SELECT_OPTION`, `MSG_SELECT_YESNO`, `MSG_SELECT_EFFECTYN`, `MSG_SELECT_SUM`, `MSG_SELECT_UNSELECT_CARD`).
-  - `encoder.ts`: Pure `encodePlayerResponse(prompt, choice): number | Uint8Array` generating valid `set_responsei` / `set_responseb` payloads.
+  - `binary.ts`: Bounds-checked `DataView` / `Uint8Array` binary reader and writer (zero `any`, explicit error handling).
+  - `constants.ts`: `ocgcore` message IDs (`MSG_*`), locations (`LOCATION_*`), positions (`POS_*`), `QUERY.*` tags, and player response formats.
+  - `parser.ts`: Pure `parseEngineMessages(payload: Uint8Array): EngineMessage[]` decoding duel events (`MSG_START`, `MSG_DRAW`, `MSG_MOVE`, `MSG_POS_CHANGE`, `MSG_SET`, `MSG_SUMMONING`, `MSG_SPSUMMONING`, `MSG_CHAINING`, `MSG_CHAIN_SOLVING`, `MSG_CHAIN_SOLVED`, `MSG_DAMAGE`, `MSG_RECOVER`, `MSG_PAY_LPCOST`, `MSG_LPUPDATE`, `MSG_NEW_TURN`, `MSG_NEW_PHASE`, `MSG_WIN`) and decision prompts (`MSG_SELECT_IDLECMD`, `MSG_SELECT_BATTLECMD`, `MSG_SELECT_CHAIN`, `MSG_SELECT_CARD`, `MSG_SELECT_TRIBUTE`, `MSG_SELECT_PLACE`, `MSG_SELECT_DISFIELD`, `MSG_SELECT_POSITION`, `MSG_SELECT_OPTION`, `MSG_SELECT_YESNO`, `MSG_SELECT_EFFECTYN`, `MSG_SELECT_SUM`, `MSG_SELECT_UNSELECT_CARD`, `MSG_SORT_CARD`, `MSG_SORT_CHAIN`, `MSG_SELECT_COUNTER`, `MSG_ANNOUNCE_RACE`, `MSG_ANNOUNCE_ATTRIB`, `MSG_ANNOUNCE_NUMBER`, `MSG_ANNOUNCE_CARD`).
+  - `query.ts`: `parseLocationQuery(buf)` decoding `OCG_DuelQueryLocation` TLV payloads into live `CODE`, `LEVEL`, `RANK`, `ATTACK`, and `DEFENSE` stats.
+  - `encoder.ts`: Pure `encodePlayerResponse(choice): number | Uint8Array` generating valid `set_responsei` / `set_responseb` payloads.
 - `packages/engine/src/state/`:
-  - `types.ts`: `DuelBoardState` (player & opponent `mmz`, `stz`, `emz`, `field`, `gy`, `banished`, `mainDeck`, `extraDeck`, `hand`, LP, turn, phase, chainLinks), `DuelPrompt`, `DuelLogEntry`.
-  - `reducer.ts`: Pure `applyEngineMessage(state, message)` updating board state, active prompt, duel log, and generating human-readable `aria-live` announcements.
+  - `types.ts`: `DuelBoardState` (player & opponent `mmz`, `stz`, `emz`, `field`, `gy`, `banished`, `mainDeck`, `extraDeck`, `hand`, LP, turn, phase, chainLinks, plus `currentLevel`/`currentRank`/`currentAtk`/`currentDef` on `DuelCardSlot`), `DuelPrompt`, `DuelLogEntry`.
+  - `reducer.ts`: Pure `applyEngineMessage(state, message)` updating board state, `field_stats` overlays, active prompt, duel log, and generating human-readable `aria-live` announcements.
 
 ### 4. Dedicated Web Worker, caching & Goldfish/Dummy controller (`FR-005`, `FR-006`, `AC-2.1`, `AC-3.1`, `AC-3.2`, `NFR-003`)
 
 - `packages/engine/src/worker/assets.ts`:
-  - Fetches `ocgcore.wasm`, `cards.cdb`, `core.<version>.json`, and deck `c<id>.lua` files from R2/origin; caches them in Cache Storage / IndexedDB keyed by manifest version; mounts them into Emscripten `FS`.
-  - Resolves missing `c<id>.lua` on demand (e.g., tokens/referenced cards) when `ocgcore` requests a script not in the initial deck list.
+  - Fetches `core.<scriptsVersion>.json` and deck `c<id>.lua` files from R2/origin (or `/dev-engine/*` via `pnpm dev:engine` locally); resolves `card.alias` to base `c<alias>.lua` scripts; caches assets and mounts them into Emscripten `FS`.
 - `packages/engine/src/worker/duel.worker.ts`:
-  - Runs the `ocgcore` loop (`process()`), drains `get_message()`, parses messages, and posts `EngineWorkerResponse` to the main thread.
-  - Auto-passes opponent prompts (`player === 1`) in both **Goldfish** (empty/passive opponent) and **Dummy Opponent** (opponent loaded with a basic targetable deck/board that always passes priority/chains).
+  - Registers Main/Extra deck cards plus all `card.isToken` entries from the catalog via `_ygo_register_card` (so `Duel.CreateToken` succeeds).
+  - Runs the `ocgcore` loop (`process()`), drains `get_message()`, emits `field_stats` via `queryFieldStats()` (`OCG_DuelQueryLocation` for `MZONE`), and posts `EngineWorkerResponse` to the main thread.
+  - Auto-passes opponent prompts (`player === 1`) in both **Goldfish** and **Dummy Opponent** modes, and auto-passes empty non-forced `SELECT_CHAIN` windows for `player === 0`.
 - `packages/engine/src/client.ts`:
   - `DuelEngineClient` wrapping the module Worker with typed promises/subscriptions (`init`, `step`, `respond`, `dispose`).
 
-### 5. Lazy-loaded `/duel` UI, M4 board reuse & accessibility (`FR-007`..`FR-010`, `AC-4.1`..`AC-6.2`, `NFR-002`, `NFR-004`)
+### 5. Lazy-loaded `/duel` UI, M4 board geometry & accessibility (`FR-007`..`FR-010`, `AC-4.1`..`AC-6.2`, `NFR-002`, `NFR-004`)
 
 - `apps/web/src/features/duel/store.ts`:
-  - Zustand store managing worker lifecycle, loading progress (WASM/CDB/scripts), `DuelBoardState`, active `DuelPrompt`, `SoloMode` (`'goldfish' | 'dummy'`), `DuelLogEntry[]`, and `lastAnnouncement`.
+  - Zustand store managing worker lifecycle, loading progress, `DuelBoardState`, active `DuelPrompt`, `SoloMode` (`'goldfish' | 'dummy'`), `DuelLogEntry[]`, `lastAnnouncement`, and token card registration.
 - `apps/web/src/features/duel/DuelPage.tsx` (lazy-loaded on `/duel`):
-  - Deck selector (from Dexie `decks`), `Goldfish` vs `Dummy Opponent` toggle, Start/Reset duel controls, LP & Phase HUD (with legal phase buttons `BP` / `MP2` / `EP`), and AGPL-3.0 engine attribution link.
-  - Reuses M4 `apps/web/src/features/sandbox/components/` (`BoardGrid`, `BoardZoneSlot`, `BoardCard`, `PileInspectorDialog`) adapted to render engine-controlled player + opponent zones.
-  - Prompt UI components (`IdleActionMenu`, `ChainPromptDialog`, `CardSelectDialog`, `ZoneSelectOverlay`, `PositionChoiceDialog`, `YesNoPromptDialog`, `DuelLogDrawer`) with full keyboard navigation and `aria-live="polite"` announcer.
+  - Deck selector (from Dexie `decks`), `Goldfish` vs `Dummy Opponent` toggle, Start/Reset duel controls, LP & Phase HUD, and AGPL-3.0 engine attribution link.
+  - `DuelBoardView`: renders player + opponent zones following M4 board geometry, displays live modified Level/Rank/ATK/DEF stats, and handles `idle`, `battle`, and `select_place` prompts directly on board cards and zones.
+  - `CardPreviewSidebar`: live card artwork/effect inspector and active chain display.
+  - `DuelPromptPanel`: native `<dialog>` modal overlays (`showModal()`) for chain, selection, sort, counter, and announce prompts with full keyboard navigation and `aria-live="polite"` announcer.
 - `apps/web/src/App.tsx`, `apps/web/src/components/AppShell.tsx`, `apps/web/src/features/deck-editor/DeckEditorPage.tsx`:
   - Register lazy `/duel` route, add `Duel` link to navbar, and add a "Solo Duel (Engine)" button in `/deck` that navigates to `/duel?deckId=<id>`.
 - `apps/web/vite.config.ts` & `apps/web/public/_headers`:
@@ -125,7 +127,20 @@ export type EnginePrompt =
       cancelable: boolean;
       selectable: CardCandidate[];
       unselectable: CardCandidate[];
-    };
+    }
+  | { kind: 'sort_chain'; player: number; cards: CardCandidate[] }
+  | { kind: 'sort_card'; player: number; cards: CardCandidate[] }
+  | {
+      kind: 'select_counter';
+      player: number;
+      counterType: number;
+      count: number;
+      cards: CounterCandidate[];
+    }
+  | { kind: 'announce_race'; player: number; count: number; availableMask: bigint }
+  | { kind: 'announce_attrib'; player: number; count: number; availableMask: number }
+  | { kind: 'announce_card'; player: number; opcodes: bigint[] }
+  | { kind: 'announce_number'; player: number; options: bigint[] };
 
 export interface DuelBoardState {
   turn: number;

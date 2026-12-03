@@ -23,4 +23,10 @@ export {
 export { buildCardsBundle, type BuiltCardsBundle } from './publish/manifest.js';
 export { createS3R2Storage, publishToR2, type R2Config, type R2Storage } from './publish/r2.js';
 export { validateCards, type ValidationSummary } from './publish/validate.js';
-export { mergeCardMetadata, type YgoProDeckCardEntry } from './upstream/merger.js';
+export {
+  DEFAULT_FALLBACK_IMAGE_TEMPLATES,
+  mergeCardMetadata,
+  parseFallbackImageTemplates,
+  type ImageSourceUrls,
+  type YgoProDeckCardEntry,
+} from './upstream/merger.js';

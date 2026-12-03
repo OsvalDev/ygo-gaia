@@ -26,14 +26,14 @@ async function mockCatalogRoutes(page: Page): Promise<void> {
 }
 
 test.describe('Card search and filters (fixture-backed)', () => {
-  test('loads 50 fixture cards, searches with 1-char typo, filters ATK ?, restores URL, and passes axe', async ({
+  test('loads 49 visible cards (excluding Tokens), searches with 1-char typo, filters ATK ?, restores URL, and passes axe', async ({
     page,
   }) => {
     await mockCatalogRoutes(page);
     await page.goto('/cards');
 
     const status = page.getByRole('status').filter({ hasText: 'Showing' });
-    await expect(status).toHaveText('Showing 50 cards');
+    await expect(status).toHaveText('Showing 49 cards');
 
     // Run WCAG 2.0/2.1/2.2 AA scan on /cards
     const initialAxe = await new AxeBuilder({ page })
@@ -41,14 +41,18 @@ test.describe('Card search and filters (fixture-backed)', () => {
       .analyze();
     expect(initialAxe.violations).toEqual([]);
 
-    // 1-char fuzzy typo search
+    // Tokens are excluded from /cards search results (AC-2.1)
     const searchInput = page.getByLabel('Search cards');
+    await searchInput.fill('Sheep');
+    await expect(status).toHaveText('Showing 0 cards');
+
+    // 1-char fuzzy typo search
     await searchInput.fill('Blue-Eyez');
     await expect(page.getByRole('button', { name: 'Blue-Eyes White Dragon' })).toBeVisible();
 
     // Clear query, then test ATK range + Include ? ATK semantics
     await searchInput.fill('');
-    await expect(status).toHaveText('Showing 50 cards');
+    await expect(status).toHaveText('Showing 49 cards');
 
     await page.getByLabel('Min ATK').fill('4000');
     await expect(page.getByRole('button', { name: 'Slifer the Sky Dragon' })).toHaveCount(0);
@@ -93,7 +97,7 @@ test.describe('Card search and filters (fixture-backed)', () => {
     await page.goto('/cards');
 
     await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
-      'Showing 50 cards',
+      'Showing 49 cards',
     );
 
     // Wait for app-shell Service Worker registration to become active
@@ -105,7 +109,7 @@ test.describe('Card search and filters (fixture-backed)', () => {
     await page.reload();
 
     await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
-      'Showing 50 cards',
+      'Showing 49 cards',
     );
     await page.getByLabel('Search cards').fill('Stardust');
     await expect(page.getByRole('button', { name: 'Stardust Dragon' })).toBeVisible();

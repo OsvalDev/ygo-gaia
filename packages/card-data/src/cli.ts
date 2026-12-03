@@ -15,13 +15,18 @@ import { buildCardsBundle } from './publish/manifest.js';
 import { createS3R2Storage, publishToR2 } from './publish/r2.js';
 import { validateCards } from './publish/validate.js';
 import { fetchUpstreamSnapshot } from './upstream/fetch.js';
-import { mergeCardMetadata, type YgoProDeckCardEntry } from './upstream/merger.js';
+import {
+  mergeCardMetadata,
+  parseFallbackImageTemplates,
+  type YgoProDeckCardEntry,
+} from './upstream/merger.js';
 
 interface CliOptions {
   dryRun: boolean;
   fixtures: boolean;
   maxImages: number | undefined;
   outDir: string | undefined;
+  fallbackImageTemplates: string[];
 }
 
 function parseArgs(argv: ReadonlyArray<string>): CliOptions {
@@ -29,6 +34,7 @@ function parseArgs(argv: ReadonlyArray<string>): CliOptions {
   let fixtures = false;
   let maxImages: number | undefined;
   let outDir: string | undefined;
+  let rawFallbackTemplates = process.env['FALLBACK_IMAGE_URL_TEMPLATES'];
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -51,10 +57,23 @@ function parseArgs(argv: ReadonlyArray<string>): CliOptions {
       }
     } else if (arg?.startsWith('--out-dir=')) {
       outDir = arg.slice('--out-dir='.length);
+    } else if (arg === '--fallback-image-templates') {
+      rawFallbackTemplates = argv[i + 1];
+      if (rawFallbackTemplates !== undefined) {
+        i += 1;
+      }
+    } else if (arg?.startsWith('--fallback-image-templates=')) {
+      rawFallbackTemplates = arg.slice('--fallback-image-templates='.length);
     }
   }
 
-  return { dryRun, fixtures, maxImages, outDir };
+  return {
+    dryRun,
+    fixtures,
+    maxImages,
+    outDir,
+    fallbackImageTemplates: parseFallbackImageTemplates(rawFallbackTemplates),
+  };
 }
 
 function readR2ConfigFromEnv() {
@@ -147,6 +166,7 @@ async function run(): Promise<void> {
       banlists,
       ygoProDeckCards,
       availableImagePasscodes: new Set(existingIndex.passcodes),
+      fallbackImageTemplates: options.fallbackImageTemplates,
     });
 
     const newImages = new Map<number, ProcessedCardImages>();
@@ -172,6 +192,7 @@ async function run(): Promise<void> {
             banlists,
             ygoProDeckCards,
             availableImagePasscodes: new Set(finalPasscodes),
+            fallbackImageTemplates: options.fallbackImageTemplates,
           })
         : initialMerge;
 

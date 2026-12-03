@@ -109,4 +109,79 @@ describe('WebP image processor', () => {
     ]);
     expect(requestedUrls.some((u) => u.includes('small'))).toBe(false);
   });
+
+  it('falls back sequentially across ordered fallback templates on 404 and leaves cropped null', async () => {
+    const pngBuffer = await createSyntheticPng(500, 720);
+    const requestedUrls: string[] = [];
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      requestedUrls.push(url);
+      if (url.endsWith('/en/10.webp') || url.endsWith('/jp/20.webp')) {
+        return Promise.resolve(new Response(new Uint8Array(pngBuffer), { status: 200 }));
+      }
+      return Promise.resolve(new Response('Not found', { status: 404 }));
+    });
+
+    const ready = new Map<number, ProcessedCardImages>();
+    const imageSources = new Map([
+      [
+        10,
+        {
+          fullUrl: 'https://primary.test/cards/10.jpg',
+          croppedUrl: 'https://primary.test/cropped/10.jpg',
+          fallbackFullUrls: [
+            'https://fallback.test/en/10.webp',
+            'https://fallback.test/jp/10.webp',
+          ],
+        },
+      ],
+      [
+        20,
+        {
+          fullUrl: null,
+          croppedUrl: null,
+          fallbackFullUrls: [
+            'https://fallback.test/en/20.webp',
+            'https://fallback.test/jp/20.webp',
+          ],
+        },
+      ],
+      [
+        30,
+        {
+          fullUrl: null,
+          croppedUrl: null,
+          fallbackFullUrls: [
+            'https://fallback.test/en/30.webp',
+            'https://fallback.test/jp/30.webp',
+          ],
+        },
+      ],
+    ]);
+
+    const summary = await processMissingImages({
+      imageSources,
+      existingIndex: { updatedAt: '2026-12-03T00:00:00Z', passcodes: [] },
+      maxPerSecond: 19,
+      fetchImpl: fetchMock,
+      onImageReady: (passcode, variants) => {
+        ready.set(passcode, variants);
+        return Promise.resolve();
+      },
+    });
+
+    expect(summary.processedCount).toBe(2);
+    expect(summary.updatedPasscodes).toEqual([10, 20]);
+    expect(ready.get(10)?.cropped).toBeNull();
+    expect(ready.get(20)?.cropped).toBeNull();
+    expect(ready.has(30)).toBe(false);
+    expect(requestedUrls).toEqual([
+      'https://primary.test/cards/10.jpg',
+      'https://fallback.test/en/10.webp',
+      'https://fallback.test/en/20.webp',
+      'https://fallback.test/jp/20.webp',
+      'https://fallback.test/en/30.webp',
+      'https://fallback.test/jp/30.webp',
+    ]);
+  });
 });

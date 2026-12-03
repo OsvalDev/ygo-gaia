@@ -24,6 +24,11 @@ const DuelPage = lazy(async () => {
   return { default: mod.DuelPage };
 });
 
+const AuditPage = lazy(async () => {
+  const mod = await import('./features/audit/index.js');
+  return { default: mod.AuditPage };
+});
+
 /** Root application component with error boundary, shell and lazy routing. */
 export function App() {
   return (
@@ -36,6 +41,7 @@ export function App() {
               <Route path="/cards" element={<CardSearchPage />} />
               <Route path="/deck" element={<DeckEditorPage />} />
               <Route path="/duel" element={<DuelPage />} />
+              <Route path="/audit" element={<AuditPage />} />
             </Routes>
           </Suspense>
         </AppShell>
