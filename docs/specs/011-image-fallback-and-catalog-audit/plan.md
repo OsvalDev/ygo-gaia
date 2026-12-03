@@ -1,7 +1,7 @@
 # Plan 011: Fallback image sources and catalog audit
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** Accepted
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-12-03
 - **Last updated:** 2026-12-03

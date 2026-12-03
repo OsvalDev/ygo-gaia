@@ -1,6 +1,6 @@
 # Spec 011: Fallback image sources and catalog audit
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-12-02
 - **Last updated:** 2026-12-03
@@ -25,15 +25,15 @@ Extend the card-data pipeline to fetch missing Token and Overframe/alternate-art
 
 - **AC-1.1:** Given a `BabelCDB` card (`id`) missing from YGOPRODeck, when `Sync Cards` runs with `FALLBACK_IMAGE_URL_TEMPLATES` (`https://cdn.233.momobako.com/ygoimg/en/{id}.webp`, then `https://cdn.233.momobako.com/ygoimg/jp/{id}.webp`), then only that missing `id` is fetched through the `RateLimiter`, converted to WebP (`small` and `large`, with `cropped: null`), uploaded to R2, and recorded in `images-index.json`.
 - **AC-2.1:** Given `isToken === true`, when browsing `/cards`, then Tokens never appear in `/cards` results, while their artwork remains available in R2 and renders in `/duel` and `/sandbox`.
-- **AC-2.2:** Given a variant with `alias !== null` and `image.small === null`, when its `alias` card exists in the catalog with `image.small !== null`, then the imageless variant does not appear in `/cards` (not even as a placeholder).
-- **AC-2.3:** Given a variant with `alias !== null` and `image.small === null`, when no `alias` card with `image.small !== null` exists, then the variant remains visible in `/cards` with a placeholder.
+- **AC-2.2:** Given a same-name alternate-art/overframe variant (`alias !== null` with `aliasCard.name === card.name`) and `image.small === null`, when its `alias` card exists in the catalog with `image.small !== null`, then the imageless variant does not appear in `/cards` (not even as a placeholder).
+- **AC-2.3:** Given a same-name variant (`alias !== null`) and `image.small === null` with no `alias` card having `image.small !== null` (or a different-name `alias` card such as _Harpie Lady 1_), then the card remains visible in `/cards` with a placeholder.
 - **AC-3.1:** Given the `/audit` route, when opened, then it displays sync coverage counts/progress (total, with image, missing image, broken down by normal cards, variants, and tokens) and allows browsing/filtering 100% of catalog entries including Tokens and Overframe variants.
 
 ## Functional requirements
 
 - **FR-001:** `packages/card-data` MUST support an ordered list of secondary image URL templates (`FALLBACK_IMAGE_URL_TEMPLATES`, defaulting in `.github/workflows/sync-cards.yml` to `https://cdn.233.momobako.com/ygoimg/en/{id}.webp,https://cdn.233.momobako.com/ygoimg/jp/{id}.webp` and overridable via `vars.FALLBACK_IMAGE_URL_TEMPLATES`), queried rate-limited only for `BabelCDB` passcodes missing from YGOPRODeck or returning 404.
 - **FR-002:** `packages/card-data` MUST normalize fallback images via `sharp` into `small` (168px WebP) and `large` (421px WebP), leaving `cropped: null` when no dedicated cropped source URL exists.
-- **FR-003:** `/cards` filtering MUST exclude `isToken === true` and MUST exclude imageless `alias !== null` variants whenever the referenced `alias` card has `image.small !== null`.
+- **FR-003:** `/cards` filtering MUST exclude `isToken === true` and MUST exclude imageless same-name `alias !== null` variants (`aliasCard.name === card.name`) whenever the referenced `alias` card has `image.small !== null`, without excluding different-name cards that share a rule `alias` or removing Tokens from IndexedDB.
 - **FR-004:** The web app MUST expose a dedicated `/audit` route (lazy-loaded) showing overall image coverage metrics and a virtualized list/grid of all catalog entries (cards, variants, tokens) filterable by status (`all`, `missing-image`, `tokens`, `variants`).
 
 ## Non-functional requirements
