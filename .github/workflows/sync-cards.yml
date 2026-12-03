@@ -43,6 +43,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
           MAX_IMAGES: ${{ inputs.max_images || '400' }}
+          FALLBACK_IMAGE_URL_TEMPLATES: ${{ vars.FALLBACK_IMAGE_URL_TEMPLATES || 'https://cdn.233.momobako.com/ygoimg/en/{id}.webp,https://cdn.233.momobako.com/ygoimg/jp/{id}.webp' }}
         run: |
           FLAGS="--max-images=${MAX_IMAGES}"
           if [ "${DRY_RUN}" = "true" ]; then

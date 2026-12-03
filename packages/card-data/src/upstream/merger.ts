@@ -16,9 +16,31 @@ export interface YgoProDeckCardEntry {
   card_images?: YgoProDeckImageEntry[];
 }
 
+export const DEFAULT_FALLBACK_IMAGE_TEMPLATES: ReadonlyArray<string> = [
+  'https://cdn.233.momobako.com/ygoimg/en/{id}.webp',
+  'https://cdn.233.momobako.com/ygoimg/jp/{id}.webp',
+];
+
+export function parseFallbackImageTemplates(raw: string | undefined): string[] {
+  if (raw === undefined) {
+    return [];
+  }
+  const templates = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  for (const template of templates) {
+    if (!template.includes('{id}')) {
+      throw new Error(`Fallback image template must include "{id}" placeholder: ${template}`);
+    }
+  }
+  return templates;
+}
+
 export interface ImageSourceUrls {
-  fullUrl: string;
+  fullUrl: string | null;
   croppedUrl: string | null;
+  fallbackFullUrls?: ReadonlyArray<string>;
 }
 
 export interface MergeResult {
@@ -59,13 +81,13 @@ function resolveImageKeys(
   source: ImageSourceUrls | undefined,
   availablePasscodes: ReadonlySet<number>,
 ): CardImageKeys {
-  if (source === undefined || !availablePasscodes.has(id)) {
+  if (!availablePasscodes.has(id)) {
     return { small: null, large: null, cropped: null };
   }
   return {
     small: `images/small/${String(id)}.webp`,
     large: `images/large/${String(id)}.webp`,
-    cropped: source.croppedUrl !== null ? `images/cropped/${String(id)}.webp` : null,
+    cropped: source?.croppedUrl != null ? `images/cropped/${String(id)}.webp` : null,
   };
 }
 
@@ -74,13 +96,27 @@ export function mergeCardMetadata(params: {
   banlists: ReadonlyMap<number, CardBanlist>;
   ygoProDeckCards: ReadonlyArray<YgoProDeckCardEntry>;
   availableImagePasscodes: ReadonlySet<number>;
+  fallbackImageTemplates?: ReadonlyArray<string>;
 }): MergeResult {
   const { archetypeById, sourcesById } = buildImageSourceIndex(params.ygoProDeckCards);
+  const fallbackTemplates = params.fallbackImageTemplates ?? [];
   const cards: Card[] = [];
   const imageSources = new Map<number, ImageSourceUrls>();
 
   for (const raw of params.cdbCards) {
-    const source = sourcesById.get(raw.id);
+    const primary = sourcesById.get(raw.id);
+    const fallbackFullUrls = fallbackTemplates.map((tpl) => tpl.replaceAll('{id}', String(raw.id)));
+    let source: ImageSourceUrls | undefined;
+    if (primary !== undefined) {
+      source = fallbackFullUrls.length > 0 ? { ...primary, fallbackFullUrls } : primary;
+    } else if (fallbackFullUrls.length > 0) {
+      source = {
+        fullUrl: null,
+        croppedUrl: null,
+        fallbackFullUrls,
+      };
+    }
+
     if (source !== undefined) {
       imageSources.set(raw.id, source);
     }
