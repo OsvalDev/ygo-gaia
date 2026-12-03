@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-23
+- **Last updated:** 2026-12-03
 
 ## Context
 
@@ -13,7 +13,7 @@ We need all cards (including new and OCG-only ones), effects text, images and ba
 
 - **BabelCDB** (Project Ignis): authoritative card data (`datas`, `texts`), engine-compatible.
 - **LFLists** (Project Ignis): banlists for TCG and OCG.
-- **YGOPRODeck API v7**: metadata enrichment and image sources. Respect rate limits (about 20 req/s); **download and self-host images**, never hotlink.
+- **YGOPRODeck API v7**: metadata enrichment and primary image sources. Respect rate limits (about 20 req/s); **download and self-host images**, never hotlink. See [ADR 0013](0013-fallback-image-sources-and-catalog-visibility.md) for the secondary fallback image source (Tokens and Overframe/alt-art variants) and catalog visibility rules.
 - **CardScripts** (Project Ignis): only for the engine phase (M5).
 - A daily pipeline normalizes everything into a versioned `cards.json` and `manifest.json`.
 
