@@ -78,6 +78,40 @@ function getCardLevelLikeValue(card: Card): number | null {
   return card.level ?? card.rank ?? card.linkRating;
 }
 
+/** True when `card` is an alternate-art / overframe printing aliasing a same-named base card. */
+export function isAlternateArtVariant(card: Card, cardsById: ReadonlyMap<number, Card>): boolean {
+  if (card.isToken || card.alias === null) {
+    return false;
+  }
+  const baseCard = cardsById.get(card.alias);
+  return baseCard !== undefined && baseCard.name === card.name;
+}
+
+/** Filters catalog cards for `/cards`, hiding Tokens and redundant imageless alt-art variants. */
+export function filterSearchVisibleCards(cards: ReadonlyArray<Card>): Card[] {
+  const cardsById = new Map<number, Card>();
+  for (const card of cards) {
+    cardsById.set(card.id, card);
+  }
+
+  return cards.filter((card) => {
+    if (card.isToken) {
+      return false;
+    }
+    if (
+      isAlternateArtVariant(card, cardsById) &&
+      card.image.small === null &&
+      card.alias !== null
+    ) {
+      const baseCard = cardsById.get(card.alias);
+      if (baseCard !== undefined && baseCard.image.small !== null) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
 export function filterCards(
   cards: ReadonlyArray<Card>,
   state: CardFilterState,
