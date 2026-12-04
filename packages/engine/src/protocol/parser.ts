@@ -126,6 +126,15 @@ function parseSingleMessage(msgId: number, r: BinaryReader, rawLength: number): 
       }
       return { type: 'draw', player, cards };
     }
+    case MSG.SHUFFLE_HAND: {
+      const player = r.readUint8();
+      const count = r.readUint32();
+      const cards: number[] = [];
+      for (let i = 0; i < count; i += 1) {
+        cards.push(r.readUint32());
+      }
+      return { type: 'shuffle_hand', player, cards };
+    }
     case MSG.MOVE: {
       const code = r.readUint32();
       const from = readLocationRef(r);

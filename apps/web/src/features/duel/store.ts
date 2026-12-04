@@ -10,6 +10,13 @@ import {
 } from '@ygo-gaia/engine';
 import { create } from 'zustand';
 
+function toEngineStat(stat: Card['atk'] | undefined): number | null {
+  if (stat === 'unknown') {
+    return -2;
+  }
+  return typeof stat === 'number' ? stat : null;
+}
+
 export interface DuelStoreState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   loadingStage: 'assets' | 'wasm' | 'ready' | null;
@@ -129,9 +136,9 @@ export const useDuelStore = create<DuelStoreState>((set, get) => ({
         typeFlags: card?.typeFlags ?? [],
         attribute: card?.attribute ?? null,
         race: card?.race ?? null,
-        atk: typeof card?.atk === 'number' ? card.atk : null,
-        def: typeof card?.def === 'number' ? card.def : null,
-        level: card?.level ?? null,
+        atk: toEngineStat(card?.atk ?? card?.monsterStats?.atk),
+        def: toEngineStat(card?.def ?? card?.monsterStats?.def),
+        level: card?.level ?? card?.monsterStats?.level ?? null,
         rank: card?.rank ?? null,
         linkRating: card?.linkRating ?? null,
         linkMarkers: card?.linkMarkers ?? [],

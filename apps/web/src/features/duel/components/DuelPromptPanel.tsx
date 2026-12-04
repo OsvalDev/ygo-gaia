@@ -1,5 +1,5 @@
 import type { Card } from '@ygo-gaia/deck-core';
-import { POS, type EnginePrompt, type PlayerResponseChoice } from '@ygo-gaia/engine';
+import { LOCATION, POS, type EnginePrompt, type PlayerResponseChoice } from '@ygo-gaia/engine';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { CardArtwork, CardBack } from './CardArtwork.js';
@@ -52,6 +52,27 @@ export interface DuelPromptPanelProps {
 
 function cardLabel(cardsById: ReadonlyMap<number, Card>, code: number): string {
   return cardsById.get(code)?.name ?? `Card #${String(code)}`;
+}
+
+function locationLabel(location: number): string {
+  switch (location) {
+    case LOCATION.HAND:
+      return 'Hand';
+    case LOCATION.MZONE:
+      return 'Monster Zone';
+    case LOCATION.SZONE:
+      return 'S/T Zone';
+    case LOCATION.GRAVE:
+      return 'GY';
+    case LOCATION.REMOVED:
+      return 'Banished';
+    case LOCATION.EXTRA:
+      return 'Extra Deck';
+    case LOCATION.DECK:
+      return 'Deck';
+    default:
+      return 'Field';
+  }
 }
 
 /** Modal overlay for ocgcore chain and selection prompts; board/idle/battle/place prompts happen directly on the playmat. */
@@ -162,6 +183,9 @@ export function DuelPromptPanel({
                   <CardArtwork card={cardsById.get(c.code)} code={c.code} />
                 </span>
                 <span>Chain {cardLabel(cardsById, c.code)}</span>
+                <span className="rounded bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                  {locationLabel(c.location)}
+                </span>
               </button>
             ))}
             {!prompt.forced && (

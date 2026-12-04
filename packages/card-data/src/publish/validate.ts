@@ -58,6 +58,13 @@ export const CardSchema = z.object({
   pendulumScale: z.number().int().nonnegative().nullable(),
   atk: CardStatSchema,
   def: CardStatSchema,
+  monsterStats: z
+    .object({
+      level: z.number().int().nonnegative().nullable(),
+      atk: CardStatSchema,
+      def: CardStatSchema,
+    })
+    .optional(),
   archetypes: z.array(z.string().min(1)),
   banlist: z.object({
     tcg: BanlistStatusSchema,

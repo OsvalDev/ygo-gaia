@@ -153,6 +153,7 @@ function ZoneCell({
   selectable,
   actions,
   isOpenMenu,
+  canInspectFaceDown = false,
   pendulumMarker,
   onToggleMenu,
   onSelectPlace,
@@ -165,6 +166,7 @@ function ZoneCell({
   readonly selectable: boolean;
   readonly actions: ReadonlyArray<InlineAction>;
   readonly isOpenMenu: boolean;
+  readonly canInspectFaceDown?: boolean;
   readonly pendulumMarker?: 'left' | 'right' | undefined;
   readonly onToggleMenu: () => void;
   readonly onSelectPlace: () => void;
@@ -173,6 +175,7 @@ function ZoneCell({
 }) {
   const card = slot ? cardsById.get(slot.code) : undefined;
   const isFaceDown = slot?.orientation === 'face-down';
+  const canRevealToViewer = !isFaceDown || canInspectFaceDown;
   const isDefense = slot?.position === 'defense';
   const hasActions = actions.length > 0;
 
@@ -227,21 +230,27 @@ function ZoneCell({
         type="button"
         aria-label={
           slot
-            ? `${label}: ${isFaceDown ? 'Face-down card' : (card?.name ?? `Card #${String(slot.code)}`)}`
+            ? `${label}: ${
+                !isFaceDown
+                  ? (card?.name ?? `Card #${String(slot.code)}`)
+                  : canInspectFaceDown
+                    ? `${card?.name ?? `Card #${String(slot.code)}`} (Set)`
+                    : 'Face-down card'
+              }`
             : `${label}: Empty`
         }
         onMouseEnter={() => {
-          if (slot && !isFaceDown) onInspectCard(slot.code);
+          if (slot && canRevealToViewer) onInspectCard(slot.code);
         }}
         onFocus={() => {
-          if (slot && !isFaceDown) onInspectCard(slot.code);
+          if (slot && canRevealToViewer) onInspectCard(slot.code);
         }}
         onClick={() => {
           if (selectable) {
             onSelectPlace();
             return;
           }
-          if (slot && !isFaceDown) {
+          if (slot && canRevealToViewer) {
             onInspectCard(slot.code);
           }
           if (hasActions) {
@@ -834,6 +843,7 @@ export function DuelBoardView({
                 selectable={isZoneSelectable(board, 0, LOCATION.SZONE, 5)}
                 actions={getActionsForLocation(board, 0, LOCATION.SZONE, 5)}
                 isOpenMenu={openMenuKey === 'p0-field'}
+                canInspectFaceDown
                 onToggleMenu={() => {
                   setOpenMenuKey((k) => (k === 'p0-field' ? null : 'p0-field'));
                 }}
@@ -857,6 +867,7 @@ export function DuelBoardView({
                     selectable={isZoneSelectable(board, 0, LOCATION.MZONE, seq)}
                     actions={getActionsForLocation(board, 0, LOCATION.MZONE, seq)}
                     isOpenMenu={openMenuKey === key}
+                    canInspectFaceDown
                     onToggleMenu={() => {
                       setOpenMenuKey((k) => (k === key ? null : key));
                     }}
@@ -911,6 +922,7 @@ export function DuelBoardView({
                     selectable={isZoneSelectable(board, 0, LOCATION.SZONE, seq)}
                     actions={getActionsForLocation(board, 0, LOCATION.SZONE, seq)}
                     isOpenMenu={openMenuKey === key}
+                    canInspectFaceDown
                     pendulumMarker={seq === 0 ? 'left' : seq === 4 ? 'right' : undefined}
                     onToggleMenu={() => {
                       setOpenMenuKey((k) => (k === key ? null : key));

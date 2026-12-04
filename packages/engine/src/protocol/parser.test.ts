@@ -292,4 +292,12 @@ describe('parseEngineMessages', () => {
     const bad = new BinaryWriter().writeUint32(0).toUint8Array();
     expect(() => parseEngineMessages(bad)).toThrow(RangeError);
   });
+
+  it('parses MSG_SHUFFLE_HAND with player and reordered card codes', () => {
+    const buffer = frame(MSG.SHUFFLE_HAND, (w) =>
+      w.writeUint8(0).writeUint32(3).writeUint32(101).writeUint32(202).writeUint32(303),
+    );
+    const parsed = parseEngineMessages(buffer);
+    expect(parsed).toEqual([{ type: 'shuffle_hand', player: 0, cards: [101, 202, 303] }]);
+  });
 });

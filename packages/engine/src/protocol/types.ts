@@ -186,6 +186,7 @@ export type EngineMessage =
   | { type: 'new_turn'; player: number }
   | { type: 'new_phase'; phase: number }
   | { type: 'draw'; player: number; cards: number[] }
+  | { type: 'shuffle_hand'; player: number; cards: number[] }
   | { type: 'move'; code: number; from: CardLocationRef; to: CardLocationRef; reason: number }
   | {
       type: 'pos_change';

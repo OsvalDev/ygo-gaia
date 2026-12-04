@@ -110,4 +110,44 @@ describe('BabelCDB decoders', () => {
     expect(decodeRace(8192)).toBe('Dragon');
     expect(decodeSetcodes(0x00dd0048)).toEqual([0x0048, 0x00dd]);
   });
+
+  it('preserves monsterStats on Trap/Spell Monsters without polluting card.atk/def/level', () => {
+    const holeutea = normalizeRawCard({
+      id: 74577599,
+      ot: 3,
+      alias: 0,
+      setcode: 8978570,
+      type: 4,
+      atk: 400,
+      def: 2400,
+      level: 4,
+      race: 1024,
+      attribute: 1,
+      name: 'Traptrix Holeutea',
+      desc: 'Trap Monster',
+    });
+
+    expect(holeutea).not.toBeNull();
+    expect(holeutea?.frameType).toBe('trap');
+    expect(holeutea?.atk).toBeNull();
+    expect(holeutea?.def).toBeNull();
+    expect(holeutea?.level).toBeNull();
+    expect(holeutea?.monsterStats).toEqual({ level: 4, atk: 400, def: 2400 });
+
+    const normalTrap = normalizeRawCard({
+      id: 10045474,
+      ot: 3,
+      alias: 0,
+      setcode: 0,
+      type: 4,
+      atk: 0,
+      def: 0,
+      level: 0,
+      race: 0,
+      attribute: 0,
+      name: 'Infinite Impermanence',
+      desc: 'Normal Trap',
+    });
+    expect(normalTrap?.monsterStats).toBeUndefined();
+  });
 });

@@ -1,4 +1,11 @@
-import type { Card, CardStat, FormatLegality, FrameType, LinkMarker } from '@ygo-gaia/deck-core';
+import type {
+  Card,
+  CardMonsterStats,
+  CardStat,
+  FormatLegality,
+  FrameType,
+  LinkMarker,
+} from '@ygo-gaia/deck-core';
 
 import {
   ATTRIBUTE_NAMES,
@@ -181,6 +188,30 @@ export function decodeStats(
   };
 }
 
+/**
+ * Decodes monster stats stored in BabelCDB for Trap/Spell Monster cards
+ * (cards without `TYPE_MONSTER` that summon themselves as monsters).
+ */
+export function decodeNonMonsterStats(
+  type: number,
+  rawLevel: number,
+  rawAtk: number,
+  rawDef: number,
+): CardMonsterStats | undefined {
+  if ((type & TYPE_MONSTER) !== 0) {
+    return undefined;
+  }
+  if (rawLevel === 0 && rawAtk === 0 && rawDef === 0) {
+    return undefined;
+  }
+  const baseLevel = rawLevel & 0xff;
+  return {
+    level: baseLevel > 0 ? baseLevel : null,
+    atk: toStatValue(rawAtk),
+    def: toStatValue(rawDef),
+  };
+}
+
 export function decodeAttribute(raw: number): string | null {
   return ATTRIBUTE_NAMES.get(raw) ?? null;
 }
@@ -210,6 +241,7 @@ export function normalizeRawCard(row: RawCdbRow): NormalizedCdbCard | null {
 
   const levelFields = decodeLevelFields(row.type, row.level);
   const stats = decodeStats(row.type, row.atk, row.def);
+  const monsterStats = decodeNonMonsterStats(row.type, row.level, row.atk, row.def);
 
   return {
     id: row.id,
@@ -230,5 +262,6 @@ export function normalizeRawCard(row: RawCdbRow): NormalizedCdbCard | null {
     atk: stats.atk,
     def: stats.def,
     setcodes: decodeSetcodes(row.setcode),
+    ...(monsterStats !== undefined ? { monsterStats } : {}),
   };
 }
