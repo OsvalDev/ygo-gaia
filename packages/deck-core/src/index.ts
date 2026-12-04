@@ -7,6 +7,7 @@ export {
   type Card,
   type CardBanlist,
   type CardImageKeys,
+  type CardMonsterStats,
   type CardStat,
   type FormatLegality,
   type FrameType,

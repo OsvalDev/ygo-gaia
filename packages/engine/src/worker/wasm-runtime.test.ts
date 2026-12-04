@@ -826,4 +826,183 @@ RESETS_STANDARD = 0x1fe0000
       runtime.dispose();
     },
   );
+
+  it.skipIf(!existsSync(WASM_MJS_PATH) || !existsSync(WASM_BIN_PATH))(
+    'sets Trap Monster from hand, activates same turn from SZONE by discarding, and summons to MZONE with registered stats',
+    async () => {
+      const modFactory = (await import(pathToFileURL(WASM_MJS_PATH).href)) as {
+        default: (opts: {
+          locateFile: (path: string) => string;
+          wasmBinary: Uint8Array;
+        }) => Promise<OcgCoreModuleLike>;
+      };
+      const mod = await modFactory.default({
+        locateFile: () => WASM_BIN_PATH,
+        wasmBinary: readFileSync(WASM_BIN_PATH),
+      });
+
+      const TRAP_MONSTER_LUA = `
+local s,id=GetID()
+function s.initial_effect(c)
+  local e1=Effect.CreateEffect(c)
+  e1:SetType(EFFECT_TYPE_ACTIVATE)
+  e1:SetCode(EVENT_FREE_CHAIN)
+  e1:SetCost(s.cost)
+  e1:SetTarget(s.tg)
+  e1:SetOperation(s.op)
+  c:RegisterEffect(e1)
+  local e2=Effect.CreateEffect(c)
+  e2:SetType(0x1)
+  e2:SetProperty(0x100)
+  e2:SetCode(16)
+  e2:SetValue(function(e,c) e:SetLabel(1) end)
+  e2:SetCondition(function(e) return Duel.IsExistingMatchingCard(s.cfilter,e:GetHandlerPlayer(),0x2,0,1,nil) end)
+  c:RegisterEffect(e2)
+  e1:SetLabelObject(e2)
+end
+function s.cfilter(c)
+  return (c:GetType()&0x4)==0x4 and c:IsDiscardable()
+end
+function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
+  local lo=e:GetLabelObject()
+  if chk==0 then lo:SetLabel(0) return true end
+  if lo:GetLabel()>0 then
+    lo:SetLabel(0)
+    Duel.DiscardHand(tp,s.cfilter,1,1,0x4080)
+  end
+end
+function s.tg(e,tp,eg,ep,ev,re,r,rp,chk)
+  if chk==0 then return Duel.GetLocationCount(tp,0x4)>0 end
+end
+function s.op(e,tp,eg,ep,ev,re,r,rp)
+  local c=e:GetHandler()
+  if c:IsRelateToEffect(e) and Duel.GetLocationCount(tp,0x4)>0 then
+    c:AddMonsterAttribute(0x10)
+    Duel.SpecialSummonStep(c,0,tp,tp,true,false,0x4)
+    c:AddMonsterAttributeComplete()
+    Duel.SpecialSummonComplete()
+  end
+end
+`;
+
+      mod.FS.mkdirTree('/scripts');
+      mod.FS.writeFile('/scripts/constant.lua', MINIMAL_CONSTANT_LUA);
+      mod.FS.writeFile('/scripts/utility.lua', MINIMAL_UTILITY_LUA);
+      mod.FS.writeFile('/scripts/c99000008.lua', TRAP_MONSTER_LUA);
+
+      const runtime = new OcgCoreWasmRuntime(mod);
+      let state = createInitialDuelState();
+      const initBuf = runtime.init({
+        seed: 55,
+        mode: 'goldfish',
+        main: Array.from({ length: 40 }, () => 99000008),
+        extra: [],
+        cardCatalog: [
+          {
+            id: 99000008,
+            name: 'Trap Monster Test',
+            frameType: 'trap',
+            typeFlags: ['Trap'],
+            setcodes: [0x8a, 0x89],
+            attribute: 'EARTH',
+            race: 'Plant',
+            atk: 400,
+            def: 2400,
+            level: 4,
+          },
+        ],
+      });
+
+      for (const msg of parseEngineMessages(initBuf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      // In hand: settable as Spell/Trap, NOT activatable directly from hand
+      expect(state.activePrompt?.kind).toBe('idle');
+      if (state.activePrompt?.kind !== 'idle') return;
+      expect(state.activePrompt.actions.spellSettable.length).toBe(5);
+      expect(state.activePrompt.actions.activatable.length).toBe(0);
+
+      // Set to SZONE
+      let buf = runtime.respond(encodePlayerResponse({ kind: 'idle', action: 'sset', index: 0 }));
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+      if (state.activePrompt?.kind === 'select_place') {
+        buf = runtime.respond(
+          encodePlayerResponse({
+            kind: 'select_place',
+            places: [{ player: 0, location: 0x08, sequence: 0 }],
+          }),
+        );
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+      for (
+        let i = 0;
+        i < 4 && state.activePrompt !== null && state.activePrompt.kind === 'chain';
+        i += 1
+      ) {
+        buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      // Now activatable from SZONE (location 0x08) on the same turn
+      expect(state.activePrompt?.kind).toBe('idle');
+      if (state.activePrompt?.kind !== 'idle') return;
+      expect(state.activePrompt.actions.activatable).toHaveLength(1);
+      expect(state.activePrompt.actions.activatable[0]?.location).toBe(0x08);
+
+      buf = runtime.respond(encodePlayerResponse({ kind: 'idle', action: 'activate', index: 0 }));
+      for (const msg of parseEngineMessages(buf)) {
+        ({ state } = applyEngineMessage(state, msg));
+      }
+
+      // Discard 1 Normal Trap as cost, then resolve into MZONE
+      for (
+        let i = 0;
+        i < 8 && state.activePrompt !== null && state.activePrompt.kind !== 'idle';
+        i += 1
+      ) {
+        if (state.activePrompt.kind === 'select_card') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'select_card', indices: [0] }));
+        } else if (state.activePrompt.kind === 'select_place') {
+          buf = runtime.respond(
+            encodePlayerResponse({
+              kind: 'select_place',
+              places: [{ player: 0, location: 0x04, sequence: 0 }],
+            }),
+          );
+        } else if (state.activePrompt.kind === 'chain') {
+          buf = runtime.respond(encodePlayerResponse({ kind: 'chain', index: null }));
+        } else {
+          break;
+        }
+        for (const msg of parseEngineMessages(buf)) {
+          ({ state } = applyEngineMessage(state, msg));
+        }
+      }
+
+      const updates = runtime.queryFieldStats();
+      expect(updates.length).toBeGreaterThan(0);
+      for (const u of updates) {
+        ({ state } = applyEngineMessage(state, {
+          type: 'field_stats',
+          player: u.player,
+          location: u.location,
+          cards: u.cards,
+        }));
+      }
+
+      const summoned = state.players[0].mmz[0];
+      expect(summoned?.code).toBe(99000008);
+      expect(summoned?.currentLevel).toBe(4);
+      expect(summoned?.currentAtk).toBe(400);
+      expect(summoned?.currentDef).toBe(2400);
+      runtime.dispose();
+    },
+  );
 });

@@ -132,6 +132,7 @@ export function mergeCardMetadata(params: {
       id: raw.id,
       alias: raw.alias,
       ...(raw.setcodes.length > 0 ? { setcodes: raw.setcodes } : {}),
+      ...(raw.monsterStats !== undefined ? { monsterStats: raw.monsterStats } : {}),
       name: raw.name,
       desc: raw.desc,
       typeFlags: raw.typeFlags,

@@ -35,10 +35,17 @@ export interface CardImageKeys {
   cropped: string | null;
 }
 
+export interface CardMonsterStats {
+  level: number | null;
+  atk: CardStat;
+  def: CardStat;
+}
+
 export interface Card {
   id: number;
   alias: number | null;
   setcodes?: number[];
+  monsterStats?: CardMonsterStats;
   name: string;
   desc: string;
   typeFlags: string[];

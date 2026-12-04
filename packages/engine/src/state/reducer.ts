@@ -321,6 +321,42 @@ export function applyEngineMessage(
         announcement,
       };
     }
+    case 'shuffle_hand': {
+      const pIdx = message.player === 1 ? 1 : 0;
+      const players: [PlayerBoardZones, PlayerBoardZones] = [
+        clonePlayerZones(state.players[0]),
+        clonePlayerZones(state.players[1]),
+      ];
+      const target = players[pIdx];
+      const pool = [...target.hand];
+      let seq = state.nextInstanceSeq;
+      target.hand = message.cards.map((code) => {
+        const matchIdx = pool.findIndex((c) => c.code === code);
+        if (matchIdx >= 0) {
+          const [matched] = pool.splice(matchIdx, 1);
+          if (matched !== undefined) {
+            return matched;
+          }
+        }
+        const created: DuelCardSlot = {
+          instanceId: `duel-card-${String(seq)}`,
+          code,
+          position: 'attack',
+          orientation: pIdx === 0 ? 'face-up' : 'face-down',
+          overlayCodes: [],
+        };
+        seq += 1;
+        return created;
+      });
+      return {
+        state: {
+          ...state,
+          players,
+          nextInstanceSeq: seq,
+        },
+        announcement: null,
+      };
+    }
     case 'move': {
       const players: [PlayerBoardZones, PlayerBoardZones] = [
         clonePlayerZones(state.players[0]),

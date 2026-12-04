@@ -409,4 +409,35 @@ describe('DuelBoardState reducer', () => {
     expect(state.players[0].gy[0]?.currentLevel).toBeUndefined();
     expect(state.players[0].gy[0]?.currentAtk).toBeUndefined();
   });
+
+  it('reorders hand slots on shuffle_hand while preserving instanceIds', () => {
+    let state = createInitialDuelState();
+    ({ state } = applyEngineMessage(state, {
+      type: 'draw',
+      player: 0,
+      cards: [111, 222, 333],
+    }));
+    const id111 = state.players[0].hand[0]?.instanceId;
+    const id222 = state.players[0].hand[1]?.instanceId;
+    const id333 = state.players[0].hand[2]?.instanceId;
+
+    ({ state } = applyEngineMessage(state, {
+      type: 'shuffle_hand',
+      player: 0,
+      cards: [333, 111, 222],
+    }));
+
+    expect(state.players[0].hand.map((c) => c.code)).toEqual([333, 111, 222]);
+    expect(state.players[0].hand.map((c) => c.instanceId)).toEqual([id333, id111, id222]);
+
+    // Opponent shuffle_hand with a newly revealed code creates face-down slot
+    ({ state } = applyEngineMessage(state, {
+      type: 'shuffle_hand',
+      player: 1,
+      cards: [444],
+    }));
+    expect(state.players[1].hand).toHaveLength(1);
+    expect(state.players[1].hand[0]?.code).toBe(444);
+    expect(state.players[1].hand[0]?.orientation).toBe('face-down');
+  });
 });
