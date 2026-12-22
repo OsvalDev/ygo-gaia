@@ -25,11 +25,26 @@ const SAMPLE_MANIFEST: CardManifest = {
   },
 };
 
-function createMockStorage(existingManifest: CardManifest | null): {
+function createMockStorage(
+  existingManifest: CardManifest | null,
+  existingKeys?: ReadonlySet<string>,
+): {
   storage: R2Storage;
   puts: PutObjectParams[];
 } {
   const puts: PutObjectParams[] = [];
+  const presentKeys = new Set<string>(
+    existingKeys ??
+      (existingManifest !== null
+        ? [
+            existingManifest.cardsUrl,
+            ...(existingManifest.engine !== undefined
+              ? [existingManifest.engine.cdbUrl, existingManifest.engine.scriptsCoreUrl]
+              : []),
+          ]
+        : []),
+  );
+
   const storage: R2Storage = {
     getJson<T>(key: string): Promise<T | null> {
       if (key === 'manifest.json') {
@@ -37,12 +52,22 @@ function createMockStorage(existingManifest: CardManifest | null): {
       }
       return Promise.resolve(null);
     },
+    objectExists(key: string): Promise<boolean> {
+      return Promise.resolve(presentKeys.has(key));
+    },
     putObject(params: PutObjectParams): Promise<void> {
       puts.push(params);
+      presentKeys.add(params.key);
       return Promise.resolve();
     },
   };
   return { storage, puts };
+}
+
+function getPublishedManifest(puts: ReadonlyArray<PutObjectParams>): CardManifest {
+  const manifestPut = puts.find((p) => p.key === 'manifest.json');
+  expect(manifestPut).toBeDefined();
+  return JSON.parse(String(manifestPut?.body)) as CardManifest;
 }
 
 describe('Atomic R2 publisher', () => {
@@ -177,5 +202,223 @@ describe('Atomic R2 publisher', () => {
       'scripts/scripts789/c89631139.lua',
       'manifest.json',
     ]);
+  });
+
+  it('preserves existing verified cardsUrl and cdbUrl when only engine scripts change on a later day', async () => {
+    const existingManifest: CardManifest = {
+      ...SAMPLE_MANIFEST,
+      version: '2026-12-13-deadbeef',
+      generatedAt: '2026-12-13T04:00:00.000Z',
+      cardsUrl: 'data/cards.2026-12-13-deadbeef.json',
+      upstream: {
+        ...SAMPLE_MANIFEST.upstream,
+        cardScriptsSha: 'scripts-old',
+      },
+      engine: {
+        cdbUrl: 'data/cards.2026-12-13-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.scripts-old.json',
+        scriptsBaseUrl: 'scripts/scripts-old',
+        scriptsSha256: 'sha-old',
+      },
+    };
+    const { storage, puts } = createMockStorage(existingManifest);
+
+    const nextDayManifest: CardManifest = {
+      ...SAMPLE_MANIFEST,
+      version: '2026-12-22-deadbeef',
+      generatedAt: '2026-12-22T04:00:00.000Z',
+      cardsUrl: 'data/cards.2026-12-22-deadbeef.json',
+      upstream: {
+        ...SAMPLE_MANIFEST.upstream,
+        cardScriptsSha: 'scripts-new',
+      },
+      engine: {
+        cdbUrl: 'data/cards.2026-12-22-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.scripts-new.json',
+        scriptsBaseUrl: 'scripts/scripts-new',
+        scriptsSha256: 'sha-new',
+      },
+    };
+
+    const result = await publishToR2(storage, {
+      manifest: nextDayManifest,
+      serializedPayload: '{"cards":[]}',
+      imagesIndex: { updatedAt: '2026-12-22T04:00:00.000Z', passcodes: [] },
+      newImages: new Map(),
+      engineAssets: {
+        cdbBuffer: Buffer.from('SQLite format 3'),
+        serializedCoreScripts: '{"constant.lua":"-- new"}',
+        cardScripts: new Map([[89631139, '-- Blue-Eyes White Dragon']]),
+      },
+    });
+
+    expect(result.skipped).toBe(false);
+    expect(puts.map((p) => p.key)).toEqual([
+      'scripts/core.scripts-new.json',
+      'scripts/scripts-new/c89631139.lua',
+      'manifest.json',
+    ]);
+
+    const published = getPublishedManifest(puts);
+    expect(published.cardsUrl).toBe('data/cards.2026-12-13-deadbeef.json');
+    expect(published.engine?.cdbUrl).toBe('data/cards.2026-12-13-deadbeef.cdb');
+    expect(published.engine?.scriptsCoreUrl).toBe('scripts/core.scripts-new.json');
+    expect(published.engine?.scriptsBaseUrl).toBe('scripts/scripts-new');
+  });
+
+  it('preserves existing verified cardsUrl and cdbUrl when only new images are uploaded on a later day', async () => {
+    const existingManifest: CardManifest = {
+      ...SAMPLE_MANIFEST,
+      version: '2026-12-13-deadbeef',
+      generatedAt: '2026-12-13T04:00:00.000Z',
+      cardsUrl: 'data/cards.2026-12-13-deadbeef.json',
+      upstream: {
+        ...SAMPLE_MANIFEST.upstream,
+        cardScriptsSha: 'scripts-same',
+      },
+      engine: {
+        cdbUrl: 'data/cards.2026-12-13-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.scripts-same.json',
+        scriptsBaseUrl: 'scripts/scripts-same',
+        scriptsSha256: 'sha-same',
+      },
+    };
+    const { storage, puts } = createMockStorage(existingManifest);
+
+    const nextDayManifest: CardManifest = {
+      ...existingManifest,
+      version: '2026-12-22-deadbeef',
+      generatedAt: '2026-12-22T04:00:00.000Z',
+      cardsUrl: 'data/cards.2026-12-22-deadbeef.json',
+      engine: {
+        cdbUrl: 'data/cards.2026-12-22-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.scripts-same.json',
+        scriptsBaseUrl: 'scripts/scripts-same',
+        scriptsSha256: 'sha-same',
+      },
+    };
+
+    const result = await publishToR2(storage, {
+      manifest: nextDayManifest,
+      serializedPayload: '{"cards":[]}',
+      imagesIndex: { updatedAt: '2026-12-22T04:00:00.000Z', passcodes: [89631139] },
+      newImages: new Map([
+        [
+          89631139,
+          {
+            small: Buffer.from('small'),
+            large: Buffer.from('large'),
+            cropped: null,
+          },
+        ],
+      ]),
+      engineAssets: {
+        cdbBuffer: Buffer.from('SQLite format 3'),
+        serializedCoreScripts: '{"constant.lua":"-- same"}',
+        cardScripts: new Map([[89631139, '-- Blue-Eyes White Dragon']]),
+      },
+    });
+
+    expect(result.skipped).toBe(false);
+    expect(puts.map((p) => p.key)).toEqual([
+      'images/small/89631139.webp',
+      'images/large/89631139.webp',
+      'images-index.json',
+      'manifest.json',
+    ]);
+
+    const published = getPublishedManifest(puts);
+    expect(published.cardsUrl).toBe('data/cards.2026-12-13-deadbeef.json');
+    expect(published.engine?.cdbUrl).toBe('data/cards.2026-12-13-deadbeef.cdb');
+  });
+
+  it('self-heals when existing manifest references a missing cardsUrl object in R2', async () => {
+    const brokenManifest: CardManifest = {
+      ...SAMPLE_MANIFEST,
+      version: '2026-12-22-deadbeef',
+      generatedAt: '2026-12-22T04:00:00.000Z',
+      cardsUrl: 'data/cards.2026-12-22-deadbeef.json',
+      upstream: {
+        ...SAMPLE_MANIFEST.upstream,
+        cardScriptsSha: 'scripts-same',
+      },
+      engine: {
+        cdbUrl: 'data/cards.2026-12-22-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.scripts-same.json',
+        scriptsBaseUrl: 'scripts/scripts-same',
+        scriptsSha256: 'sha-same',
+      },
+    };
+    const { storage, puts } = createMockStorage(
+      brokenManifest,
+      new Set(['data/cards.2026-12-22-deadbeef.cdb', 'scripts/core.scripts-same.json']),
+    );
+
+    const result = await publishToR2(storage, {
+      manifest: brokenManifest,
+      serializedPayload: '{"cards":[]}',
+      imagesIndex: { updatedAt: '2026-12-22T04:00:00.000Z', passcodes: [] },
+      newImages: new Map(),
+      engineAssets: {
+        cdbBuffer: Buffer.from('SQLite format 3'),
+        serializedCoreScripts: '{"constant.lua":"-- same"}',
+        cardScripts: new Map([[89631139, '-- Blue-Eyes White Dragon']]),
+      },
+    });
+
+    expect(result.skipped).toBe(false);
+    expect(puts.map((p) => p.key)).toEqual([
+      'data/cards.2026-12-22-deadbeef.json',
+      'manifest.json',
+    ]);
+    const published = getPublishedManifest(puts);
+    expect(published.cardsUrl).toBe('data/cards.2026-12-22-deadbeef.json');
+    expect(published.engine?.cdbUrl).toBe('data/cards.2026-12-22-deadbeef.cdb');
+  });
+
+  it('self-heals when existing manifest references a missing cdbUrl object in R2', async () => {
+    const brokenManifest: CardManifest = {
+      ...SAMPLE_MANIFEST,
+      version: '2026-12-22-deadbeef',
+      generatedAt: '2026-12-22T04:00:00.000Z',
+      cardsUrl: 'data/cards.2026-12-13-deadbeef.json',
+      upstream: {
+        ...SAMPLE_MANIFEST.upstream,
+        cardScriptsSha: 'scripts-same',
+      },
+      engine: {
+        cdbUrl: 'data/cards.2026-12-22-deadbeef.cdb',
+        scriptsCoreUrl: 'scripts/core.scripts-same.json',
+        scriptsBaseUrl: 'scripts/scripts-same',
+        scriptsSha256: 'sha-same',
+      },
+    };
+    const { storage, puts } = createMockStorage(
+      brokenManifest,
+      new Set(['data/cards.2026-12-13-deadbeef.json', 'scripts/core.scripts-same.json']),
+    );
+
+    const nextManifest: CardManifest = {
+      ...brokenManifest,
+      cardsUrl: 'data/cards.2026-12-22-deadbeef.json',
+    };
+
+    const result = await publishToR2(storage, {
+      manifest: nextManifest,
+      serializedPayload: '{"cards":[]}',
+      imagesIndex: { updatedAt: '2026-12-22T04:00:00.000Z', passcodes: [] },
+      newImages: new Map(),
+      engineAssets: {
+        cdbBuffer: Buffer.from('SQLite format 3'),
+        serializedCoreScripts: '{"constant.lua":"-- same"}',
+        cardScripts: new Map([[89631139, '-- Blue-Eyes White Dragon']]),
+      },
+    });
+
+    expect(result.skipped).toBe(false);
+    expect(puts.map((p) => p.key)).toEqual(['data/cards.2026-12-22-deadbeef.cdb', 'manifest.json']);
+    const published = getPublishedManifest(puts);
+    expect(published.cardsUrl).toBe('data/cards.2026-12-13-deadbeef.json');
+    expect(published.engine?.cdbUrl).toBe('data/cards.2026-12-22-deadbeef.cdb');
   });
 });
