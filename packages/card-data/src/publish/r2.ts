@@ -1,4 +1,9 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import type { CardManifest, ImagesIndex } from '@ygo-gaia/deck-core';
 
 import type { ProcessedCardImages } from '../images/processor.js';
@@ -16,6 +21,7 @@ export interface PutObjectParams {
 
 export interface R2Storage {
   getJson<T>(key: string): Promise<T | null>;
+  objectExists(key: string): Promise<boolean>;
   putObject(params: PutObjectParams): Promise<void>;
 }
 
@@ -24,6 +30,24 @@ export interface R2Config {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+}
+
+function isNotFoundError(error: unknown): boolean {
+  if (error instanceof Error && (error.name === 'NoSuchKey' || error.name === 'NotFound')) {
+    return true;
+  }
+  if (typeof error === 'object' && error !== null && '$metadata' in error) {
+    const metadata = (error as { $metadata?: unknown }).$metadata;
+    if (
+      typeof metadata === 'object' &&
+      metadata !== null &&
+      'httpStatusCode' in metadata &&
+      (metadata as { httpStatusCode?: unknown }).httpStatusCode === 404
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function createS3R2Storage(config: R2Config): R2Storage {
@@ -51,9 +75,25 @@ export function createS3R2Storage(config: R2Config): R2Storage {
         const text = await response.Body.transformToString();
         return JSON.parse(text) as T;
       } catch (error) {
-        const name = error instanceof Error ? error.name : '';
-        if (name === 'NoSuchKey' || name === 'NotFound') {
+        if (isNotFoundError(error)) {
           return null;
+        }
+        throw error;
+      }
+    },
+
+    async objectExists(key: string): Promise<boolean> {
+      try {
+        await client.send(
+          new HeadObjectCommand({
+            Bucket: config.bucket,
+            Key: key,
+          }),
+        );
+        return true;
+      } catch (error) {
+        if (isNotFoundError(error)) {
+          return false;
         }
         throw error;
       }
@@ -120,17 +160,54 @@ export async function publishToR2(
   const existingManifest = await storage.getJson<CardManifest>('manifest.json');
   const hasNewImages = input.newImages.size > 0;
   const catalogChanged = existingManifest?.sha256 !== input.manifest.sha256;
+  const upcomingBanlistChanged =
+    JSON.stringify(existingManifest?.upcomingBanlist ?? null) !==
+    JSON.stringify(input.manifest.upcomingBanlist ?? null);
+
+  const existingCardsExists = !catalogChanged
+    ? await storage.objectExists(existingManifest.cardsUrl)
+    : false;
+  const needsCardsUpload = catalogChanged || !existingCardsExists;
 
   const engine = input.manifest.engine;
   const existingEngine = existingManifest?.engine;
-  const engineChanged =
+  const scriptsChanged =
     input.engineAssets !== undefined &&
     engine !== undefined &&
     (existingEngine?.scriptsSha256 !== engine.scriptsSha256 ||
       existingEngine.scriptsBaseUrl !== engine.scriptsBaseUrl ||
       existingManifest?.upstream.cardScriptsSha !== input.manifest.upstream.cardScriptsSha);
 
-  if (!catalogChanged && !hasNewImages && !engineChanged) {
+  const existingScriptsCoreExists =
+    !scriptsChanged && input.engineAssets !== undefined && existingEngine !== undefined
+      ? await storage.objectExists(existingEngine.scriptsCoreUrl)
+      : false;
+  const needsScriptsUpload =
+    input.engineAssets !== undefined &&
+    engine !== undefined &&
+    (scriptsChanged || !existingScriptsCoreExists);
+
+  const cdbChanged =
+    catalogChanged ||
+    existingManifest.upstream.babelCdbSha !== input.manifest.upstream.babelCdbSha ||
+    existingEngine === undefined;
+  const existingCdbExists =
+    !cdbChanged && input.engineAssets !== undefined
+      ? await storage.objectExists(existingEngine.cdbUrl)
+      : false;
+  const needsCdbUpload =
+    input.engineAssets !== undefined &&
+    engine !== undefined &&
+    input.engineAssets.cdbBuffer !== undefined &&
+    (cdbChanged || !existingCdbExists);
+
+  if (
+    !needsCardsUpload &&
+    !hasNewImages &&
+    !needsCdbUpload &&
+    !needsScriptsUpload &&
+    !upcomingBanlistChanged
+  ) {
     return {
       skipped: true,
       uploadedImages: 0,
@@ -170,7 +247,7 @@ export async function publishToR2(
     });
   }
 
-  if (catalogChanged) {
+  if (needsCardsUpload) {
     await storage.putObject({
       key: input.manifest.cardsUrl,
       body: input.serializedPayload,
@@ -180,7 +257,7 @@ export async function publishToR2(
   }
 
   if (input.engineAssets !== undefined && engine !== undefined) {
-    if ((catalogChanged || engineChanged) && input.engineAssets.cdbBuffer !== undefined) {
+    if (needsCdbUpload && input.engineAssets.cdbBuffer !== undefined) {
       await storage.putObject({
         key: engine.cdbUrl,
         body: input.engineAssets.cdbBuffer,
@@ -189,7 +266,7 @@ export async function publishToR2(
       });
     }
 
-    if (engineChanged) {
+    if (needsScriptsUpload) {
       await storage.putObject({
         key: engine.scriptsCoreUrl,
         body: input.engineAssets.serializedCoreScripts,
@@ -208,10 +285,27 @@ export async function publishToR2(
     }
   }
 
+  const resolvedCardsUrl = needsCardsUpload ? input.manifest.cardsUrl : existingManifest.cardsUrl;
+
+  const resolvedEngine =
+    engine !== undefined
+      ? {
+          ...engine,
+          cdbUrl:
+            needsCdbUpload || existingEngine === undefined ? engine.cdbUrl : existingEngine.cdbUrl,
+        }
+      : undefined;
+
+  const manifestToPublish: CardManifest = {
+    ...input.manifest,
+    cardsUrl: resolvedCardsUrl,
+    ...(resolvedEngine !== undefined ? { engine: resolvedEngine } : {}),
+  };
+
   // Always publish manifest.json strictly last so clients never observe partial state.
   await storage.putObject({
     key: 'manifest.json',
-    body: JSON.stringify(input.manifest),
+    body: JSON.stringify(manifestToPublish),
     contentType: 'application/json',
     cacheControl: CACHE_MANIFEST,
   });
