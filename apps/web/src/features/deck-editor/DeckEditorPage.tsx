@@ -11,9 +11,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import {
   computeDeckCounts,
   decodeShareFragment,
-  getFormatRules,
   MAX_DECK_INPUT_BYTES,
-  validateDeck,
   type Card,
   type DeckZone,
 } from '@ygo-gaia/deck-core';
@@ -45,7 +43,6 @@ import { DeckManagerBar } from './components/DeckManagerBar.js';
 import { DeckSearchSidebar } from './components/DeckSearchSidebar.js';
 import { DeckZoneGrid, parseZoneItemId } from './components/DeckZoneGrid.js';
 import { ImportExportDialog } from './components/ImportExportDialog.js';
-import { ValidationPanel } from './components/ValidationPanel.js';
 import { exportDecksBackup } from './storage.js';
 import { useDeckEditorStore } from './store.js';
 
@@ -129,7 +126,6 @@ export function DeckEditorPage() {
   const loadDemoDeck = useDeckEditorStore((s) => s.loadDemoDeck);
   const restoreBackup = useDeckEditorStore((s) => s.restoreBackup);
   const applyImportedDeck = useDeckEditorStore((s) => s.applyImportedDeck);
-  const setHighlightedCardIds = useDeckEditorStore((s) => s.setHighlightedCardIds);
   const setProbabilityGroups = useDeckEditorStore((s) => s.setProbabilityGroups);
   const announce = useDeckEditorStore((s) => s.announce);
   const clearCopyLimitNotice = useDeckEditorStore((s) => s.clearCopyLimitNotice);
@@ -337,14 +333,6 @@ export function DeckEditorPage() {
     );
   }, [activeDeck, cardIndex, selectedCard]);
 
-  const validation = useMemo(() => {
-    if (activeDeck === null) {
-      return null;
-    }
-    const rules = getFormatRules(activeDeck.format, manifest?.upcomingBanlist);
-    return validateDeck(activeDeck, cardIndex, rules);
-  }, [activeDeck, cardIndex, manifest?.upcomingBanlist]);
-
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -446,14 +434,6 @@ export function DeckEditorPage() {
   const editorZones =
     activeDeck !== null ? (
       <div className="space-y-4">
-        {validation !== null ? (
-          <ValidationPanel
-            result={validation}
-            formatLabel={activeDeck.format.toUpperCase()}
-            onHighlightCards={setHighlightedCardIds}
-          />
-        ) : null}
-
         <DeckZoneGrid
           zone="main"
           title="Main Deck"
@@ -472,9 +452,6 @@ export function DeckEditorPage() {
           }}
           onMoveZone={(from, idx, to, name) => {
             void moveCard(from, idx, to, undefined, name);
-          }}
-          onReorder={(z, from, to, name) => {
-            void reorderCard(z, from, to, name);
           }}
         />
 
@@ -497,9 +474,6 @@ export function DeckEditorPage() {
           onMoveZone={(from, idx, to, name) => {
             void moveCard(from, idx, to, undefined, name);
           }}
-          onReorder={(z, from, to, name) => {
-            void reorderCard(z, from, to, name);
-          }}
         />
 
         <DeckZoneGrid
@@ -520,9 +494,6 @@ export function DeckEditorPage() {
           }}
           onMoveZone={(from, idx, to, name) => {
             void moveCard(from, idx, to, undefined, name);
-          }}
-          onReorder={(z, from, to, name) => {
-            void reorderCard(z, from, to, name);
           }}
         />
       </div>
