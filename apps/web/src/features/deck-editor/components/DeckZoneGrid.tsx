@@ -39,6 +39,9 @@ interface SortableDeckCardProps {
   card: Card | undefined;
   format: DeckFormat;
   highlighted: boolean;
+  selected: boolean;
+  onAddCard: (card: Card, zone: DeckZone) => void;
+  onSelectCard: (cardId: number) => void;
   onRemove: (zone: DeckZone, index: number, cardName?: string) => void;
   onMoveZone: (fromZone: DeckZone, index: number, toZone: DeckZone, cardName?: string) => void;
   onReorder: (zone: DeckZone, fromIndex: number, toIndex: number, cardName?: string) => void;
@@ -53,6 +56,9 @@ function SortableDeckCard({
   card,
   format,
   highlighted,
+  selected,
+  onAddCard,
+  onSelectCard,
   onRemove,
   onMoveZone,
   onReorder,
@@ -79,14 +85,21 @@ function SortableDeckCard({
       className={`group relative flex flex-col rounded-md border bg-[var(--surface)] p-1 text-xs ${
         highlighted
           ? 'border-red-500 ring-2 ring-red-500'
-          : 'border-[var(--border)] hover:border-[var(--accent)]'
+          : selected
+            ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]'
+            : 'border-[var(--border)] hover:border-[var(--accent)]'
       } ${isDragging ? 'opacity-60' : ''}`}
     >
-      <div
+      <button
+        type="button"
         {...attributes}
         {...listeners}
-        aria-label={`${label} in ${zone} slot ${String(index + 1)}`}
-        className="relative cursor-grab active:cursor-grabbing"
+        aria-label={`View details for ${label} in ${zone}`}
+        aria-pressed={selected}
+        onClick={() => {
+          onSelectCard(cardId);
+        }}
+        className="relative block w-full cursor-grab text-left active:cursor-grabbing"
       >
         <CardTileVisual
           cardId={cardId}
@@ -99,13 +112,26 @@ function SortableDeckCard({
           }
           showTitle={false}
         />
-      </div>
+      </button>
 
       <p className="mt-1 truncate text-[10px] font-medium" title={label}>
         {label}
       </p>
 
       <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+        {card !== undefined ? (
+          <button
+            type="button"
+            aria-label={`Add another ${label} to ${zone}`}
+            title={`Add another copy of ${label} to ${zone}`}
+            onClick={() => {
+              onAddCard(card, zone);
+            }}
+            className="inline-flex min-h-6 min-w-6 items-center justify-center rounded border border-[var(--border)] px-1 text-xs font-semibold hover:border-[var(--accent)]"
+          >
+            +
+          </button>
+        ) : null}
         <button
           type="button"
           disabled={index === 0}
@@ -136,14 +162,16 @@ function SortableDeckCard({
             onClick={() => {
               onMoveZone(zone, index, target, card?.name);
             }}
-            className="inline-flex min-h-6 min-w-6 items-center justify-center rounded border border-[var(--border)] px-1 text-xs capitalize hover:border-[var(--accent)]"
+            title={`Move ${label} to ${target} deck`}
+            className="inline-flex min-h-6 items-center justify-center rounded border border-[var(--border)] px-1 text-[9px] hover:border-[var(--accent)]"
           >
-            {target === 'side' ? 'S' : target === 'main' ? 'M' : 'E'}
+            To {target}
           </button>
         ))}
         <button
           type="button"
           aria-label={`Remove ${label} from ${zone}`}
+          title={`Remove this copy of ${label} from ${zone}`}
           onClick={() => {
             onRemove(zone, index, card?.name);
           }}
@@ -164,6 +192,9 @@ export interface DeckZoneGridProps {
   cardIndex: ReadonlyMap<number, Card>;
   format: DeckFormat;
   highlightedCardIds: ReadonlyArray<number>;
+  selectedCardId: number | null;
+  onAddCard: (card: Card, zone: DeckZone) => void;
+  onSelectCard: (cardId: number) => void;
   onRemove: (zone: DeckZone, index: number, cardName?: string) => void;
   onMoveZone: (fromZone: DeckZone, index: number, toZone: DeckZone, cardName?: string) => void;
   onReorder: (zone: DeckZone, fromIndex: number, toIndex: number, cardName?: string) => void;
@@ -178,6 +209,9 @@ export function DeckZoneGrid({
   cardIndex,
   format,
   highlightedCardIds,
+  selectedCardId,
+  onAddCard,
+  onSelectCard,
   onRemove,
   onMoveZone,
   onReorder,
@@ -185,24 +219,30 @@ export function DeckZoneGrid({
   const { setNodeRef, isOver } = useDroppable({ id: `zone:${zone}` });
   const itemIds = cardIds.map((cardId, idx) => makeZoneItemId(zone, idx, cardId));
   const highlightedSet = new Set(highlightedCardIds);
+  const maxCount = zone === 'main' ? 60 : 15;
+  const progress = Math.min((cardIds.length / maxCount) * 100, 100);
 
   return (
     <section
       aria-label={`${title} zone`}
       ref={setNodeRef}
-      className={`rounded-lg border p-3 transition-colors ${
+      className={`rounded-xl border p-3 transition-colors ${
         isOver
           ? 'border-[var(--accent)] bg-[var(--surface)]'
           : 'border-[var(--border)] bg-[var(--surface-elevated)]'
       }`}
     >
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center gap-2">
         <h2 className="text-sm font-semibold">
-          {title}{' '}
-          <span className="text-xs font-normal text-[var(--text-muted)]">
-            ({String(cardIds.length)} / {limitLabel})
-          </span>
+          {title} <span className="text-sm font-bold text-[#62d0a6]">{String(cardIds.length)}</span>
+          <span className="text-xs font-normal text-[var(--text-muted)]"> / {limitLabel}</span>
         </h2>
+      </div>
+      <div aria-hidden="true" className="mb-3 h-1 overflow-hidden rounded-full bg-[var(--surface)]">
+        <div
+          className="h-full rounded-full bg-[#62d0a6] transition-[width]"
+          style={{ width: `${String(progress)}%` }}
+        />
       </div>
 
       {cardIds.length === 0 ? (
@@ -211,7 +251,7 @@ export function DeckZoneGrid({
         </p>
       ) : (
         <SortableContext items={itemIds} strategy={rectSortingStrategy}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(70px,1fr))] gap-2">
             {cardIds.map((cardId, index) => {
               const itemId = itemIds[index] ?? makeZoneItemId(zone, index, cardId);
               return (
@@ -225,6 +265,9 @@ export function DeckZoneGrid({
                   card={cardIndex.get(cardId)}
                   format={format}
                   highlighted={highlightedSet.has(cardId)}
+                  selected={selectedCardId === cardId}
+                  onAddCard={onAddCard}
+                  onSelectCard={onSelectCard}
                   onRemove={onRemove}
                   onMoveZone={onMoveZone}
                   onReorder={onReorder}

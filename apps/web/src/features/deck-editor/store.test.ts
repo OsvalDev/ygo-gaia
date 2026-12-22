@@ -43,6 +43,7 @@ describe('useDeckEditorStore', () => {
       highlightedCardIds: [],
       storageWarning: null,
       announcement: '',
+      copyLimitNotice: null,
       hydrated: false,
     });
   });
@@ -92,6 +93,34 @@ describe('useDeckEditorStore', () => {
     useDeckEditorStore.setState({ decks: [], activeDeckId: null, history: null });
     expect(await useDeckEditorStore.getState().restoreBackup(backupJson, db)).toBe(true);
     expect(useDeckEditorStore.getState().decks).toHaveLength(1);
+    db.close();
+  });
+
+  it('blocks a fourth same-name card across all deck zones and announces the limit', async () => {
+    const db = createYgoGaiaDb(`store-copy-limit-${String(Date.now())}`);
+    const first = makeCard(1001, { name: 'Shared Name' });
+    const alternate = makeCard(1002, { name: 'Shared Name' });
+    const cardIndex = new Map([
+      [first.id, first],
+      [alternate.id, alternate],
+    ]);
+    await useDeckEditorStore.getState().createDeck('Copy Limit Deck', 'tcg', db);
+
+    expect(await useDeckEditorStore.getState().addCard(first, 'main', db, cardIndex)).toBe(true);
+    expect(useDeckEditorStore.getState().copyLimitNotice).toBeNull();
+    expect(await useDeckEditorStore.getState().addCard(alternate, 'side', db, cardIndex)).toBe(
+      true,
+    );
+    expect(await useDeckEditorStore.getState().addCard(first, 'main', db, cardIndex)).toBe(true);
+    expect(useDeckEditorStore.getState().copyLimitNotice).toContain('límite de 3');
+    expect(await useDeckEditorStore.getState().addCard(alternate, 'side', db, cardIndex)).toBe(
+      false,
+    );
+
+    const state = useDeckEditorStore.getState();
+    expect(state.getActiveDeck()?.main).toHaveLength(2);
+    expect(state.getActiveDeck()?.side).toHaveLength(1);
+    expect(state.copyLimitNotice).toContain('límite de 3');
     db.close();
   });
 });

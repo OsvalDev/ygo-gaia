@@ -40,6 +40,7 @@ import {
   type SearchClient,
 } from '../card-search/index.js';
 
+import { DeckCardDetailsPanel } from './components/DeckCardDetailsPanel.js';
 import { DeckManagerBar } from './components/DeckManagerBar.js';
 import { DeckSearchSidebar } from './components/DeckSearchSidebar.js';
 import { DeckZoneGrid, parseZoneItemId } from './components/DeckZoneGrid.js';
@@ -107,6 +108,7 @@ export function DeckEditorPage() {
   const highlightedCardIds = useDeckEditorStore((s) => s.highlightedCardIds);
   const storageWarning = useDeckEditorStore((s) => s.storageWarning);
   const announcement = useDeckEditorStore((s) => s.announcement);
+  const copyLimitNotice = useDeckEditorStore((s) => s.copyLimitNotice);
   const canUndo = useDeckEditorStore((s) => s.canUndo());
   const canRedo = useDeckEditorStore((s) => s.canRedo());
   const hydrate = useDeckEditorStore((s) => s.hydrate);
@@ -130,8 +132,10 @@ export function DeckEditorPage() {
   const setHighlightedCardIds = useDeckEditorStore((s) => s.setHighlightedCardIds);
   const setProbabilityGroups = useDeckEditorStore((s) => s.setProbabilityGroups);
   const announce = useDeckEditorStore((s) => s.announce);
+  const clearCopyLimitNotice = useDeckEditorStore((s) => s.clearCopyLimitNotice);
 
   const [query, setQuery] = useState('');
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [searchMatchIds, setSearchMatchIds] = useState<number[] | null>(null);
   const [initialShare] = useState(() => {
     if (typeof window === 'undefined' || !window.location.hash.startsWith('#deck=')) {
@@ -275,6 +279,13 @@ export function DeckEditorPage() {
     return map;
   }, [cards]);
 
+  const selectedCard = selectedCardId === null ? null : (cardIndex.get(selectedCardId) ?? null);
+
+  const handleAddCard = useCallback(
+    (card: Card, targetZone?: DeckZone) => addCard(card, targetZone, undefined, cardIndex),
+    [addCard, cardIndex],
+  );
+
   const filteredResults = useMemo(() => {
     const activeMatchIds = query.trim().length > 0 ? searchMatchIds : null;
     const filters = {
@@ -293,6 +304,38 @@ export function DeckEditorPage() {
     () => (activeDeck !== null ? computeDeckCounts(activeDeck, cardIndex) : null),
     [activeDeck, cardIndex],
   );
+
+  const deckCardCounts = useMemo(() => {
+    const result = new Map<number, number>();
+    if (activeDeck !== null) {
+      const countsByName = new Map<string, number>();
+      for (const cardId of [...activeDeck.main, ...activeDeck.extra, ...activeDeck.side]) {
+        const card = cardIndex.get(cardId);
+        if (card !== undefined) {
+          countsByName.set(card.name, (countsByName.get(card.name) ?? 0) + 1);
+        }
+      }
+      for (const card of cards) {
+        const count = countsByName.get(card.name);
+        if (count !== undefined) {
+          result.set(card.id, count);
+        }
+      }
+    }
+    return result;
+  }, [activeDeck, cardIndex, cards]);
+
+  const selectedCardCopies = useMemo(() => {
+    if (activeDeck === null || selectedCard === null) {
+      return 0;
+    }
+    return [...activeDeck.main, ...activeDeck.extra, ...activeDeck.side].reduce(
+      (count, cardId) =>
+        count +
+        Number(cardId === selectedCard.id || cardIndex.get(cardId)?.name === selectedCard.name),
+      0,
+    );
+  }, [activeDeck, cardIndex, selectedCard]);
 
   const validation = useMemo(() => {
     if (activeDeck === null) {
@@ -328,7 +371,7 @@ export function DeckEditorPage() {
         const card = active.data.current?.['card'] as Card | undefined;
         const targetZone = resolveDropZone(overId);
         if (card !== undefined) {
-          void addCard(card, targetZone ?? undefined);
+          void handleAddCard(card, targetZone ?? undefined);
         }
         return;
       }
@@ -369,7 +412,7 @@ export function DeckEditorPage() {
         );
       }
     },
-    [addCard, cardIndex, moveCard, reorderCard],
+    [cardIndex, handleAddCard, moveCard, reorderCard],
   );
 
   const handleFileDrop = async (event: DragEvent<HTMLDivElement>) => {
@@ -419,6 +462,11 @@ export function DeckEditorPage() {
           cardIndex={cardIndex}
           format={activeDeck.format}
           highlightedCardIds={highlightedCardIds}
+          selectedCardId={selectedCardId}
+          onAddCard={(card, zone) => {
+            void handleAddCard(card, zone);
+          }}
+          onSelectCard={setSelectedCardId}
           onRemove={(z, idx, name) => {
             void removeCard(z, idx, name);
           }}
@@ -438,6 +486,11 @@ export function DeckEditorPage() {
           cardIndex={cardIndex}
           format={activeDeck.format}
           highlightedCardIds={highlightedCardIds}
+          selectedCardId={selectedCardId}
+          onAddCard={(card, zone) => {
+            void handleAddCard(card, zone);
+          }}
+          onSelectCard={setSelectedCardId}
           onRemove={(z, idx, name) => {
             void removeCard(z, idx, name);
           }}
@@ -457,6 +510,11 @@ export function DeckEditorPage() {
           cardIndex={cardIndex}
           format={activeDeck.format}
           highlightedCardIds={highlightedCardIds}
+          selectedCardId={selectedCardId}
+          onAddCard={(card, zone) => {
+            void handleAddCard(card, zone);
+          }}
+          onSelectCard={setSelectedCardId}
           onRemove={(z, idx, name) => {
             void removeCard(z, idx, name);
           }}
@@ -480,10 +538,25 @@ export function DeckEditorPage() {
       onQueryChange={setQuery}
       searchInputRef={searchInputRef}
       results={filteredResults}
+      deckCardCounts={deckCardCounts}
+      selectedCardId={selectedCardId}
       format={activeDeck?.format ?? 'tcg'}
       isCatalogLoading={catalogStatus === 'loading'}
       onAddCard={(card) => {
-        void addCard(card);
+        void handleAddCard(card);
+      }}
+      onSelectCard={setSelectedCardId}
+    />
+  );
+
+  const cardDetailsPanel = (
+    <DeckCardDetailsPanel
+      key={selectedCard?.id ?? 'empty'}
+      card={selectedCard}
+      format={activeDeck?.format ?? 'tcg'}
+      copiesInDeck={selectedCardCopies}
+      onAddCard={(card) => {
+        void handleAddCard(card);
       }}
     />
   );
@@ -531,14 +604,46 @@ export function DeckEditorPage() {
       onDrop={(event) => {
         void handleFileDrop(event);
       }}
-      className="space-y-4"
+      className="deck-editor-shell flex flex-col gap-4 pb-4"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Deck Editor</h1>
-        <p role="status" aria-live="polite" className="text-xs text-[var(--text-muted)]">
+      <header className="flex min-h-16 flex-wrap items-center gap-4 border-b border-[var(--border)] bg-[var(--surface-elevated)] px-4 py-3 lg:px-5">
+        <h1 className="sr-only">Deck Editor</h1>
+        <Link to="/" className="shrink-0 text-xl font-semibold tracking-tight">
+          YGO Gaia
+        </Link>
+        <nav aria-label="Deck editor navigation" className="flex items-center gap-1">
+          <Link
+            to="/deck"
+            aria-current="page"
+            className="rounded-lg border border-[var(--border)] bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-text)]"
+          >
+            Deck Builder
+          </Link>
+          <Link
+            to="/cards"
+            className="rounded-lg border border-transparent px-3 py-2 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border)] hover:bg-[var(--surface)]"
+          >
+            Card Explorer
+          </Link>
+          <Link
+            to="/audit"
+            className="hidden rounded-lg border border-transparent px-3 py-2 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border)] hover:bg-[var(--surface)] sm:inline-flex"
+          >
+            Analytics
+          </Link>
+        </nav>
+        <div className="flex-1" />
+        <span className="hidden text-xs text-[var(--text-muted)] sm:inline">
+          Yu-Gi-Oh!{activeDeck !== null ? ` · ${activeDeck.format.toUpperCase()}` : ''}
+        </span>
+        <p
+          role="status"
+          aria-live="polite"
+          className="max-w-56 truncate text-xs text-[var(--text-muted)]"
+        >
           {announcement}
         </p>
-      </div>
+      </header>
 
       {storageWarning !== null ? (
         <div
@@ -621,9 +726,10 @@ export function DeckEditorPage() {
           </div>
           <Tabs.Content value="deck">
             <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-                {editorZones}
+              <div className="grid gap-4 lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)_300px]">
                 {searchPanel}
+                {editorZones}
+                {cardDetailsPanel}
               </div>
             </DndContext>
           </Tabs.Content>
@@ -673,18 +779,42 @@ export function DeckEditorPage() {
           </Tabs.List>
           <Tabs.Content value="deck">
             <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              {editorZones}
+              <div className="space-y-4">
+                {editorZones}
+                {cardDetailsPanel}
+              </div>
             </DndContext>
           </Tabs.Content>
           <Tabs.Content value="search">
             <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              {searchPanel}
+              <div className="space-y-4">
+                {searchPanel}
+                {cardDetailsPanel}
+              </div>
             </DndContext>
           </Tabs.Content>
           <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
           <Tabs.Content value="sandbox">{sandboxContent}</Tabs.Content>
         </Tabs.Root>
       )}
+
+      {copyLimitNotice !== null ? (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="copy-limit-toast fixed bottom-4 left-1/2 z-50 flex w-[min(90vw,28rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-amber-400/50 bg-[#222635] px-4 py-3 text-sm text-white shadow-xl"
+        >
+          <span>{copyLimitNotice}</span>
+          <button
+            type="button"
+            aria-label="Close copy limit notice"
+            onClick={clearCopyLimitNotice}
+            className="shrink-0 rounded border border-white/20 px-2 py-1 text-xs font-medium hover:bg-white/10"
+          >
+            Close
+          </button>
+        </div>
+      ) : null}
 
       <ImportExportDialog
         key={`${String(importOpen)}-${importSeedName}`}

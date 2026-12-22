@@ -4,6 +4,7 @@ import {
   canUndo,
   createEmptyDeck,
   createHistory,
+  getFormatRules,
   moveCardBetweenZones,
   pushHistory,
   redoHistory,
@@ -41,6 +42,7 @@ export interface DeckEditorState {
   highlightedCardIds: number[];
   storageWarning: string | null;
   announcement: string;
+  copyLimitNotice: string | null;
   hydrated: boolean;
   canUndo: () => boolean;
   canRedo: () => boolean;
@@ -53,7 +55,13 @@ export interface DeckEditorState {
   deleteDeck: (deckId: string, database?: YgoGaiaDb) => Promise<void>;
   undoDeleteDeck: (database?: YgoGaiaDb) => Promise<void>;
   setFormat: (format: DeckFormat, database?: YgoGaiaDb) => Promise<void>;
-  addCard: (card: Card, targetZone?: DeckZone, database?: YgoGaiaDb) => Promise<boolean>;
+  addCard: (
+    card: Card,
+    targetZone?: DeckZone,
+    database?: YgoGaiaDb,
+    cardIndex?: ReadonlyMap<number, Card>,
+  ) => Promise<boolean>;
+  clearCopyLimitNotice: () => void;
   removeCard: (
     zone: DeckZone,
     index: number,
@@ -126,6 +134,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
       history: nextHistory,
       announcement,
       highlightedCardIds: [],
+      copyLimitNotice: null,
     });
     await persistDeck(
       nextDeck,
@@ -144,6 +153,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
     highlightedCardIds: [],
     storageWarning: null,
     announcement: '',
+    copyLimitNotice: null,
     hydrated: false,
 
     canUndo: () => {
@@ -189,6 +199,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         decks,
         activeDeckId: deck.id,
         history: createHistory(deck, 100),
+        copyLimitNotice: null,
         announcement: `Created deck "${deck.name}".`,
         highlightedCardIds: [],
       });
@@ -211,6 +222,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         activeDeckId: target.id,
         history: createHistory(target, 100),
         highlightedCardIds: [],
+        copyLimitNotice: null,
         announcement: `Selected deck "${target.name}".`,
       });
     },
@@ -270,6 +282,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         decks: [copy, ...state.decks],
         activeDeckId: copy.id,
         history: createHistory(copy, 100),
+        copyLimitNotice: null,
         announcement: `Duplicated deck as "${copy.name}".`,
       }));
       await persistDeck(
@@ -295,6 +308,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         history: nextActive !== null ? createHistory(nextActive, 100) : null,
         lastDeletedDeck: target,
         highlightedCardIds: [],
+        copyLimitNotice: null,
         announcement: `Deleted deck "${target.name}".`,
       });
       const res = await deleteDeckRecord(deckId, database);
@@ -311,6 +325,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         activeDeckId: deleted.id,
         history: createHistory(deleted, 100),
         lastDeletedDeck: null,
+        copyLimitNotice: null,
         announcement: `Restored deleted deck "${deleted.name}".`,
       }));
       await persistDeck(
@@ -331,21 +346,41 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
       await applyDeckEdit(updated, `Switched format to ${format.toUpperCase()}.`, database);
     },
 
-    addCard: async (card, targetZone, database) => {
+    addCard: async (card, targetZone, database, cardIndex) => {
       let active = get().getActiveDeck();
       if (active === null) {
         active = await get().createDeck('New Deck', 'tcg', database);
+      }
+      const maxCopies = getFormatRules(active.format).maxCopies;
+      const copyLimitMessage = `Se alcanzó el límite de ${String(maxCopies)} cartas de "${card.name}" en el deck.`;
+      const existingCount = [...active.main, ...active.extra, ...active.side].reduce(
+        (count, cardId) =>
+          count +
+          Number(
+            cardId === card.id ||
+              (cardIndex !== undefined && cardIndex.get(cardId)?.name === card.name),
+          ),
+        0,
+      );
+      if (existingCount >= maxCopies) {
+        set({ announcement: copyLimitMessage, copyLimitNotice: copyLimitMessage });
+        return false;
       }
       const res = addCardToDeck(active, card, targetZone);
       if (!res.ok) {
         set({
           announcement: `Cannot add "${card.name}": Token cards are not allowed in decks.`,
+          copyLimitNotice: null,
         });
         return false;
       }
+      set({ copyLimitNotice: null });
       const addedZone =
         targetZone ?? (res.value.extra.length > active.extra.length ? 'extra' : 'main');
       await applyDeckEdit(res.value, `Added ${card.name} to ${addedZone}.`, database);
+      if (existingCount + 1 === maxCopies) {
+        set({ copyLimitNotice: copyLimitMessage });
+      }
       return true;
     },
 
@@ -454,6 +489,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         decks: [deck, ...state.decks],
         activeDeckId: deck.id,
         history: createHistory(deck, 100),
+        copyLimitNotice: null,
         announcement: `Loaded demo deck "${deck.name}".`,
       }));
       await persistDeck(
@@ -486,6 +522,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         decks: merged,
         activeDeckId: first?.id ?? null,
         history: first !== null ? createHistory(first, 100) : null,
+        copyLimitNotice: null,
         announcement: `Restored ${String(parsed.value.length)} deck(s) from backup.`,
       });
       const saveRes = await saveAllDecks(parsed.value, database);
@@ -524,6 +561,7 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         decks: [deck, ...state.decks],
         activeDeckId: deck.id,
         history: createHistory(deck, 100),
+        copyLimitNotice: null,
         announcement: `Imported deck "${deck.name}".`,
       }));
       await persistDeck(
@@ -563,6 +601,10 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
 
     announce: (message) => {
       set({ announcement: message });
+    },
+
+    clearCopyLimitNotice: () => {
+      set({ copyLimitNotice: null });
     },
   };
 });

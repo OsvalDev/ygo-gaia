@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Card } from '@ygo-gaia/deck-core';
 import { MemoryRouter } from 'react-router';
@@ -79,6 +79,7 @@ describe('DeckEditorPage', () => {
       highlightedCardIds: [],
       storageWarning: null,
       announcement: '',
+      copyLimitNotice: null,
       hydrated: true,
     });
   });
@@ -110,5 +111,49 @@ describe('DeckEditorPage', () => {
       '#main\n89631139\n#extra\n!side',
     );
     expect(screen.getByText(/Import preview: Main 1 · Extra 0 · Side 0/i)).toBeInTheDocument();
+  });
+
+  it('shows selected card details and a visible notice after reaching three copies', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DeckEditorPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'View details for Blue-Eyes White Dragon' }),
+    );
+    expect(screen.getByRole('heading', { name: 'Card details' })).toBeInTheDocument();
+    expect(screen.getByText('Legendary dragon.')).toBeInTheDocument();
+
+    const addButton = screen.getByRole('button', { name: 'Add Blue-Eyes White Dragon to deck' });
+    for (let count = 1; count <= 3; count += 1) {
+      await user.click(addButton);
+      await screen.findByText(`Added Blue-Eyes White Dragon to main.`);
+      await screen.findByText(`×${String(count)}`);
+    }
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByRole('alert')
+          .some((alert) =>
+            alert.textContent.includes(
+              'Se alcanzó el límite de 3 cartas de "Blue-Eyes White Dragon"',
+            ),
+          ),
+      ).toBe(true);
+    });
+
+    const addFromMain = screen.getAllByRole('button', {
+      name: 'Add another Blue-Eyes White Dragon to main',
+    })[0];
+    expect(addFromMain).toBeDefined();
+    if (addFromMain !== undefined) {
+      await user.click(addFromMain);
+    }
+    expect(useDeckEditorStore.getState().copyLimitNotice).toContain('límite de 3');
+
+    expect(useDeckEditorStore.getState().getActiveDeck()?.main).toHaveLength(3);
   });
 });

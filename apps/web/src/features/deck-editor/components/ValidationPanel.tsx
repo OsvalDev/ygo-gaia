@@ -60,11 +60,13 @@ export function ValidationPanel({ result, formatLabel, onHighlightCards }: Valid
                     }}
                     className="w-full text-left underline decoration-dotted hover:text-[var(--accent)] focus:outline-2 focus:outline-[var(--accent)]"
                   >
-                    <span className="font-semibold uppercase">[{issue.severity}]</span> {msg}
+                    <span className="sr-only">{issue.severity}: </span>
+                    {msg}
                   </button>
                 ) : (
                   <span>
-                    <span className="font-semibold uppercase">[{issue.severity}]</span> {msg}
+                    <span className="sr-only">{issue.severity}: </span>
+                    {msg}
                   </span>
                 )}
               </li>
