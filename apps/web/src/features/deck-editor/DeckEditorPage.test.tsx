@@ -92,7 +92,9 @@ describe('DeckEditorPage', () => {
       </MemoryRouter>,
     );
 
-    const demoBtn = await screen.findByRole('button', { name: /Blue-Eyes Chaos \(Demo\)/i });
+    const menuButton = screen.getByRole('button', { name: 'More deck actions' });
+    await user.click(menuButton);
+    const demoBtn = await screen.findByRole('menuitem', { name: /Blue-Eyes Chaos \(Demo\)/i });
     await user.click(demoBtn);
 
     expect(await screen.findByText(/Main Deck/i)).toBeInTheDocument();
@@ -104,13 +106,46 @@ describe('DeckEditorPage', () => {
       await screen.findByText(/Cannot add "Sheep Token": Token cards are not allowed/i),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Import / Export' }));
+    await user.click(menuButton);
+    await user.click(screen.getByRole('menuitem', { name: 'Import / Export' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.type(
       screen.getByLabelText(/Paste \.ydk content/i),
       '#main\n89631139\n#extra\n!side',
     );
     expect(screen.getByText(/Import preview: Main 1 · Extra 0 · Side 0/i)).toBeInTheDocument();
+  });
+
+  it('creates a named deck from the actions menu and restores focus after closing', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DeckEditorPage />
+      </MemoryRouter>,
+    );
+
+    const menuButton = screen.getByRole('button', { name: 'More deck actions' });
+    await user.click(menuButton);
+    expect(screen.getByRole('menuitem', { name: 'New deck' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(menuButton).toHaveFocus();
+
+    await user.click(menuButton);
+    await user.click(screen.getByRole('menuitem', { name: 'New deck' }));
+    await user.type(screen.getByRole('textbox', { name: 'New deck name' }), 'Test Deck');
+    await user.click(screen.getByRole('button', { name: 'Create deck' }));
+
+    await waitFor(() => {
+      expect(useDeckEditorStore.getState().getActiveDeck()?.name).toBe('Test Deck');
+    });
+    expect(menuButton).toHaveFocus();
+
+    await user.click(menuButton);
+    await user.click(screen.getByRole('menuitem', { name: 'New deck' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(menuButton).toHaveFocus();
   });
 
   it('shows selected card details and a visible notice after reaching three copies', async () => {

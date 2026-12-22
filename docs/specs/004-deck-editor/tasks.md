@@ -1,7 +1,7 @@
 # Tasks 004: Deck editor
 
 - **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-22
 
 | ID    | Task                                                                                                                                                               | Covers                                 | Estimate | Status |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | -------- | ------ |
@@ -16,6 +16,9 @@
 | T-009 | Wire lazy `/deck` route into `App.tsx` and `AppShell.tsx` and verify bundle size remains ≤ 200 KB gzip                                                             | FR-008                                 | S        | [x]    |
 | T-010 | Add Playwright E2E + `@axe-core/playwright` suite (`deck-editor.spec.ts`) covering add/move/reorder, keyboard-only editing, reload < 500 ms, backup/restore, demos | AC-1.1..AC-7.1, NFR-002                | M        | [x]    |
 | T-011 | Run 1-day `ocgcore-wasm` technical spike in `packages/engine` (M2 exit criterion) and document feasibility notes for M5                                            | Roadmap M2                             | M        | [x]    |
+| T-012 | Add card details, improved search/sidebar presentation, validation layout and responsive application-shell navigation for the deck editor                          | FR-007, FR-008, NFR-002                | M        | [x]    |
+| T-013 | Refine unified Main/Extra/Side grids, drag previews, sorting, empty-slot rendering and component coverage                                                          | FR-001, FR-002, FR-004, AC-1.1         | M        | [x]    |
+| T-014 | Enforce format banlist copy limits and 60/15 zone capacities, with accessible rejection notices and regression tests                                               | FR-001, FR-003, AC-2.1, AC-6.1         | M        | [x]    |
 
 Estimates: S (<½ day), M (≤1 day), L (≤2 days). Split anything larger.
 Status: `[ ]` todo, `[~]` in progress, `[x]` done.

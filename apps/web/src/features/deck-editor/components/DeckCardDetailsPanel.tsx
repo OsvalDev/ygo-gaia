@@ -23,7 +23,7 @@ export function DeckCardDetailsPanel({
   return (
     <aside
       aria-label="Card details"
-      className="flex max-h-[calc(100vh-6rem)] min-h-96 flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 lg:sticky lg:top-3"
+      className="deck-card-details flex max-h-[calc(100vh-6rem)] min-h-96 flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 lg:sticky lg:top-3"
     >
       <h2 className="text-base font-semibold">Card details</h2>
       {card === null ? (

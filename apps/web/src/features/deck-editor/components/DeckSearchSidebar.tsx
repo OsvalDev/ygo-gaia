@@ -123,7 +123,7 @@ export function DeckSearchSidebar({
   return (
     <aside
       aria-label="Card search for deck"
-      className="flex max-h-[calc(100vh-6rem)] min-h-96 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 lg:sticky lg:top-3"
+      className="deck-search-sidebar flex max-h-[calc(100vh-6rem)] min-h-96 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 lg:sticky lg:top-3"
     >
       <label htmlFor="deck-card-search" className="text-base font-semibold">
         Explore cards

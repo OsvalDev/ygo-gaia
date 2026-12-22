@@ -123,6 +123,24 @@ describe('deck domain mutations', () => {
     expect(isErr(reorderZone(deck, 'main', 0, 1))).toBe(true);
   });
 
+  it('enforces the Main, Extra, and Side deck size limits', () => {
+    const card = makeCard(1);
+    const fullDeck = {
+      ...createEmptyDeck({ id: 'd1', name: 'Full' }),
+      main: Array.from({ length: 60 }, (_, index) => index),
+      extra: Array.from({ length: 15 }, (_, index) => index),
+      side: Array.from({ length: 15 }, (_, index) => index),
+    };
+
+    expect(addCardToDeck(fullDeck, card, 'main')).toEqual({ ok: false, error: 'zone-full' });
+    expect(addCardToDeck(fullDeck, card, 'extra')).toEqual({ ok: false, error: 'zone-full' });
+    expect(addCardToDeck(fullDeck, card, 'side')).toEqual({ ok: false, error: 'zone-full' });
+    expect(moveCardBetweenZones(fullDeck, 'side', 0, 'main')).toEqual({
+      ok: false,
+      error: 'zone-full',
+    });
+  });
+
   it('AC-5.1 & FR-004: computes counts/breakdown and sorts by type, name, and level', () => {
     const monsterA = makeCard(1, { name: 'Alpha', frameType: 'effect', level: 4 });
     const monsterB = makeCard(2, { name: 'Beta', frameType: 'normal', level: 8 });

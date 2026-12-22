@@ -1,18 +1,21 @@
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
+  useDndContext,
   useSensor,
   useSensors,
+  type DragCancelEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import * as Tabs from '@radix-ui/react-tabs';
 import {
-  computeDeckCounts,
   decodeShareFragment,
   MAX_DECK_INPUT_BYTES,
   type Card,
+  type DeckSortBy,
   type DeckZone,
 } from '@ygo-gaia/deck-core';
 import {
@@ -27,12 +30,14 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 
+import { CardTileVisual } from '../../components/CardTile.js';
 import { formatCodecError } from '../../lib/messages.js';
 import {
   createSearchClient,
   DEFAULT_FILTER_STATE,
   filterCards,
   loadCardCatalog,
+  resolveAssetUrl,
   sortCards,
   useCardSearchStore,
   type SearchClient,
@@ -89,6 +94,36 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
+function DeckDragOverlay({
+  cardIndex,
+  format,
+}: {
+  cardIndex: ReadonlyMap<number, Card>;
+  format: 'tcg' | 'ocg';
+}) {
+  const { active } = useDndContext();
+  const activeId = active === null ? null : String(active.id);
+  const cardFromSearch = active?.data.current?.['card'] as Card | undefined;
+  const cardId = cardFromSearch?.id ?? parseZoneItemId(activeId ?? '')?.cardId;
+  const card = cardFromSearch ?? (cardId === undefined ? undefined : cardIndex.get(cardId));
+
+  return (
+    <DragOverlay>
+      {card !== undefined ? (
+        <div className="deck-drag-overlay">
+          <CardTileVisual
+            cardId={card.id}
+            card={card}
+            format={format}
+            imageUrl={card.image.small !== null ? resolveAssetUrl(card.image.small) : null}
+            showTitle={false}
+          />
+        </div>
+      ) : null}
+    </DragOverlay>
+  );
+}
+
 /** Lazy-loaded Deck Editor page with Main/Extra/Side zones, validation, and import/export. */
 export function DeckEditorPage() {
   const [activeTab, setActiveTab] = useState<'deck' | 'search' | 'test-hand' | 'sandbox'>('deck');
@@ -131,6 +166,7 @@ export function DeckEditorPage() {
   const clearCopyLimitNotice = useDeckEditorStore((s) => s.clearCopyLimitNotice);
 
   const [query, setQuery] = useState('');
+  const [sortMainBy, setSortMainBy] = useState<DeckSortBy>('type');
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [searchMatchIds, setSearchMatchIds] = useState<number[] | null>(null);
   const [initialShare] = useState(() => {
@@ -152,6 +188,8 @@ export function DeckEditorPage() {
   const [importSeedText, setImportSeedText] = useState(initialShare.text);
   const [importSeedName, setImportSeedName] = useState(initialShare.name);
   const isDesktop = useIsDesktop();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dragNotice, setDragNotice] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchClientRef = useRef<SearchClient | null>(null);
 
@@ -296,11 +334,6 @@ export function DeckEditorPage() {
     return sortCards(filtered, query.trim().length > 0 ? 'relevance' : 'name', 'asc', rankMap);
   }, [activeDeck?.format, cards, query, searchMatchIds]);
 
-  const counts = useMemo(
-    () => (activeDeck !== null ? computeDeckCounts(activeDeck, cardIndex) : null),
-    [activeDeck, cardIndex],
-  );
-
   const deckCardCounts = useMemo(() => {
     const result = new Map<number, number>();
     if (activeDeck !== null) {
@@ -338,13 +371,29 @@ export function DeckEditorPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const notifyDragFailure = useCallback(
+    (message: string) => {
+      setDragNotice(message);
+      announce(message);
+    },
+    [announce],
+  );
+
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event;
+      const activeId = String(active.id);
       if (over === null) {
+        if (activeId.startsWith('search:')) {
+          const draggedCard = active.data.current?.['card'] as Card | undefined;
+          notifyDragFailure(
+            draggedCard === undefined
+              ? 'Could not add the dragged card. Drop it into a deck zone.'
+              : `Could not add "${draggedCard.name}": drop it into a deck zone.`,
+          );
+        }
         return;
       }
-      const activeId = String(active.id);
       const overId = String(over.id);
 
       const resolveDropZone = (id: string): DeckZone | null => {
@@ -358,8 +407,15 @@ export function DeckEditorPage() {
       if (activeId.startsWith('search:')) {
         const card = active.data.current?.['card'] as Card | undefined;
         const targetZone = resolveDropZone(overId);
-        if (card !== undefined) {
-          void handleAddCard(card, targetZone ?? undefined);
+        if (card === undefined || targetZone === null) {
+          notifyDragFailure(
+            card === undefined
+              ? 'Could not add the dragged card. Drop it into a deck zone.'
+              : `Could not add "${card.name}": drop it into a deck zone.`,
+          );
+        } else {
+          setDragNotice(null);
+          void handleAddCard(card, targetZone);
         }
         return;
       }
@@ -400,7 +456,21 @@ export function DeckEditorPage() {
         );
       }
     },
-    [cardIndex, handleAddCard, moveCard, reorderCard],
+    [cardIndex, handleAddCard, moveCard, notifyDragFailure, reorderCard],
+  );
+
+  const handleDragCancel = useCallback(
+    (event: DragCancelEvent) => {
+      if (String(event.active.id).startsWith('search:')) {
+        const card = event.active.data.current?.['card'] as Card | undefined;
+        notifyDragFailure(
+          card === undefined
+            ? 'Card drag cancelled.'
+            : `Could not add "${card.name}": card drag cancelled.`,
+        );
+      }
+    },
+    [notifyDragFailure],
   );
 
   const handleFileDrop = async (event: DragEvent<HTMLDivElement>) => {
@@ -431,13 +501,95 @@ export function DeckEditorPage() {
     announce(`Exported backup of ${String(decks.length)} deck(s).`);
   };
 
+  const deckManagerBar = (
+    <DeckManagerBar
+      decks={decks}
+      activeDeck={activeDeck}
+      lastDeletedDeckName={lastDeletedDeck?.name ?? null}
+      onSelectDeck={selectDeck}
+      onCreateDeck={async (name) => {
+        await createDeck(name);
+      }}
+      onRenameDeck={renameDeck}
+      onDuplicateDeck={duplicateDeck}
+      onDeleteDeck={deleteDeck}
+      onUndoDelete={undoDeleteDeck}
+      onFormatChange={setFormat}
+      onLoadDemo={loadDemoDeck}
+      onExportBackup={handleExportBackup}
+      onRestoreBackup={async (raw) => {
+        await restoreBackup(raw);
+      }}
+      onOpenImportExport={() => {
+        setImportSeedText('');
+        setImportSeedName('');
+        setImportOpen(true);
+      }}
+    />
+  );
+
+  const mainDeckHeaderActions = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        disabled={!canUndo}
+        onClick={() => {
+          void undo();
+        }}
+        className="deck-toolbar-control px-2.5 text-xs disabled:opacity-40"
+      >
+        Undo
+      </button>
+      <button
+        type="button"
+        disabled={!canRedo}
+        onClick={() => {
+          void redo();
+        }}
+        className="deck-toolbar-control px-2.5 text-xs disabled:opacity-40"
+      >
+        Redo
+      </button>
+      <label htmlFor="main-deck-sort" className="ml-1 text-[11px] text-[var(--text-muted)]">
+        Sort
+      </label>
+      <select
+        id="main-deck-sort"
+        value={sortMainBy}
+        aria-label="Sort Main Deck by"
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === 'type' || value === 'name' || value === 'level') {
+            setSortMainBy(value);
+          }
+        }}
+        className="deck-toolbar-control px-2 text-xs"
+      >
+        <option value="type">Type</option>
+        <option value="name">Name</option>
+        <option value="level">Level</option>
+      </select>
+      <button
+        type="button"
+        aria-label="Apply selected sort to Main Deck"
+        onClick={() => {
+          void sortDeckZone('main', cardIndex, sortMainBy);
+        }}
+        className="deck-toolbar-control px-2.5 text-xs"
+      >
+        Apply
+      </button>
+    </div>
+  );
+
   const editorZones =
     activeDeck !== null ? (
-      <div className="space-y-4">
+      <div className="deck-editor-zones">
         <DeckZoneGrid
           zone="main"
           title="Main Deck"
           limitLabel="40–60"
+          headerActions={mainDeckHeaderActions}
           cardIds={activeDeck.main}
           cardIndex={cardIndex}
           format={activeDeck.format}
@@ -499,7 +651,7 @@ export function DeckEditorPage() {
       </div>
     ) : (
       <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-6 text-center text-sm text-[var(--text-muted)]">
-        Create a new deck, load a demo deck above, or import a `.ydk` / `ydke://` list to begin.
+        Create a deck, choose a demo from the actions menu, or import a `.ydk` / `ydke://` list.
       </p>
     );
 
@@ -564,6 +716,7 @@ export function DeckEditorPage() {
         Create or load a deck above to launch the Sandbox board.
       </p>
     );
+  const visibleNotice = copyLimitNotice ?? dragNotice;
 
   return (
     <div
@@ -575,211 +728,140 @@ export function DeckEditorPage() {
       onDrop={(event) => {
         void handleFileDrop(event);
       }}
-      className="deck-editor-shell flex flex-col gap-4 pb-4"
+      className="deck-editor-shell flex flex-col"
     >
-      <header className="flex min-h-16 flex-wrap items-center gap-4 border-b border-[var(--border)] bg-[var(--surface-elevated)] px-4 py-3 lg:px-5">
-        <h1 className="sr-only">Deck Editor</h1>
-        <Link to="/" className="shrink-0 text-xl font-semibold tracking-tight">
-          YGO Gaia
-        </Link>
-        <nav aria-label="Deck editor navigation" className="flex items-center gap-1">
-          <Link
-            to="/deck"
-            aria-current="page"
-            className="rounded-lg border border-[var(--border)] bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-text)]"
-          >
-            Deck Builder
+      <Tabs.Root
+        className="deck-editor-tabs-root"
+        value={isDesktop && activeTab === 'search' ? 'deck' : activeTab}
+        onValueChange={(value) => {
+          setActiveTab(value as 'deck' | 'search' | 'test-hand' | 'sandbox');
+          setMobileMenuOpen(false);
+        }}
+      >
+        <header className="deck-editor-header">
+          <h1 className="sr-only">Deck Editor</h1>
+          <Link to="/" className="deck-editor-brand">
+            YGO Gaia
           </Link>
-          <Link
-            to="/cards"
-            className="rounded-lg border border-transparent px-3 py-2 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border)] hover:bg-[var(--surface)]"
+          <nav aria-label="Deck editor navigation" className="deck-header-nav">
+            <Link to="/deck" aria-current="page">
+              Deck Builder
+            </Link>
+            <Link to="/cards">Card Explorer</Link>
+            <Link to="/audit">Analytics</Link>
+          </nav>
+          <details
+            className="deck-header-menu"
+            open={isDesktop || mobileMenuOpen}
+            onToggle={(event) => {
+              if (!isDesktop) {
+                setMobileMenuOpen(event.currentTarget.open);
+              }
+            }}
           >
-            Card Explorer
-          </Link>
-          <Link
-            to="/audit"
-            className="hidden rounded-lg border border-transparent px-3 py-2 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border)] hover:bg-[var(--surface)] sm:inline-flex"
+            <summary className="deck-header-menu-toggle">Menu</summary>
+            <div className="deck-header-menu-content">
+              {!isDesktop ? (
+                <nav aria-label="Deck editor navigation" className="deck-header-mobile-nav">
+                  <Link to="/deck">Deck Builder</Link>
+                  <Link to="/cards">Card Explorer</Link>
+                  <Link to="/audit">Analytics</Link>
+                </nav>
+              ) : null}
+              {deckManagerBar}
+              <Tabs.List className="deck-editor-tabs">
+                <Tabs.Trigger value="deck" className="deck-editor-tab">
+                  Deck
+                </Tabs.Trigger>
+                {!isDesktop ? (
+                  <Tabs.Trigger value="search" className="deck-editor-tab">
+                    Card Search
+                  </Tabs.Trigger>
+                ) : null}
+                <Tabs.Trigger value="test-hand" className="deck-editor-tab">
+                  Test Hand
+                </Tabs.Trigger>
+                <Tabs.Trigger value="sandbox" className="deck-editor-tab">
+                  Sandbox
+                </Tabs.Trigger>
+              </Tabs.List>
+              {activeDeck !== null ? (
+                <Link
+                  to={`/duel?deckId=${encodeURIComponent(activeDeck.id)}`}
+                  className="deck-toolbar-control deck-solo-duel-link"
+                >
+                  Solo Duel (Engine)
+                </Link>
+              ) : null}
+            </div>
+          </details>
+          <p role="status" aria-live="polite" className="sr-only">
+            {visibleNotice === announcement ? '' : announcement}
+          </p>
+        </header>
+
+        {storageWarning !== null ? (
+          <div
+            role="alert"
+            className="deck-storage-warning rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
           >
-            Analytics
-          </Link>
-        </nav>
-        <div className="flex-1" />
-        <span className="hidden text-xs text-[var(--text-muted)] sm:inline">
-          Yu-Gi-Oh!{activeDeck !== null ? ` · ${activeDeck.format.toUpperCase()}` : ''}
-        </span>
-        <p
-          role="status"
-          aria-live="polite"
-          className="max-w-56 truncate text-xs text-[var(--text-muted)]"
-        >
-          {announcement}
-        </p>
-      </header>
-
-      {storageWarning !== null ? (
-        <div
-          role="alert"
-          className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
-        >
-          {storageWarning}
-        </div>
-      ) : null}
-
-      <DeckManagerBar
-        decks={decks}
-        activeDeck={activeDeck}
-        counts={counts}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        lastDeletedDeckName={lastDeletedDeck?.name ?? null}
-        onSelectDeck={selectDeck}
-        onCreateDeck={async (name) => {
-          await createDeck(name);
-        }}
-        onRenameDeck={renameDeck}
-        onDuplicateDeck={duplicateDeck}
-        onDeleteDeck={deleteDeck}
-        onUndoDelete={undoDeleteDeck}
-        onFormatChange={setFormat}
-        onSortMain={async (by) => {
-          await sortDeckZone('main', cardIndex, by);
-        }}
-        onUndo={undo}
-        onRedo={redo}
-        onLoadDemo={loadDemoDeck}
-        onExportBackup={handleExportBackup}
-        onRestoreBackup={async (raw) => {
-          await restoreBackup(raw);
-        }}
-        onOpenImportExport={() => {
-          setImportSeedText('');
-          setImportSeedName('');
-          setImportOpen(true);
-        }}
-      />
-
-      {isDesktop ? (
-        <Tabs.Root
-          value={activeTab === 'search' ? 'deck' : activeTab}
-          onValueChange={(value) => {
-            setActiveTab(value as 'deck' | 'test-hand' | 'sandbox');
-          }}
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
-            <Tabs.List className="flex gap-2">
-              <Tabs.Trigger
-                value="deck"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Deck
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="test-hand"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Test Hand
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="sandbox"
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-              >
-                Sandbox
-              </Tabs.Trigger>
-            </Tabs.List>
-            {activeDeck && (
-              <Link
-                to={`/duel?deckId=${encodeURIComponent(activeDeck.id)}`}
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:underline"
-              >
-                Solo Duel (Engine)
-              </Link>
-            )}
+            {storageWarning}
           </div>
-          <Tabs.Content value="deck">
-            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <div className="grid gap-4 lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)_300px]">
-                {searchPanel}
-                {editorZones}
-                {cardDetailsPanel}
-              </div>
-            </DndContext>
-          </Tabs.Content>
-          <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
-          <Tabs.Content value="sandbox">{sandboxContent}</Tabs.Content>
-        </Tabs.Root>
-      ) : (
-        <Tabs.Root
-          value={activeTab}
-          onValueChange={(value) => {
-            setActiveTab(value as 'deck' | 'search' | 'test-hand' | 'sandbox');
-          }}
-        >
-          <Tabs.List className="mb-3 flex gap-2 border-b border-[var(--border)] pb-2">
-            <Tabs.Trigger
-              value="deck"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Deck
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="search"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Card Search
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="test-hand"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Test Hand
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="sandbox"
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-text)]"
-            >
-              Sandbox
-            </Tabs.Trigger>
-            {activeDeck && (
-              <Link
-                to={`/duel?deckId=${encodeURIComponent(activeDeck.id)}`}
-                className="ml-auto rounded-md border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:underline"
-              >
-                Solo Duel (Engine)
-              </Link>
-            )}
-          </Tabs.List>
-          <Tabs.Content value="deck">
-            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <div className="space-y-4">
-                {editorZones}
-                {cardDetailsPanel}
-              </div>
-            </DndContext>
-          </Tabs.Content>
-          <Tabs.Content value="search">
-            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <div className="space-y-4">
-                {searchPanel}
-                {cardDetailsPanel}
-              </div>
-            </DndContext>
-          </Tabs.Content>
-          <Tabs.Content value="test-hand">{testHandContent}</Tabs.Content>
-          <Tabs.Content value="sandbox">{sandboxContent}</Tabs.Content>
-        </Tabs.Root>
-      )}
+        ) : null}
 
-      {copyLimitNotice !== null ? (
+        <Tabs.Content value="deck" className="deck-editor-tab-content">
+          <DndContext sensors={sensors} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
+            <div
+              className={
+                isDesktop
+                  ? 'deck-editor-workspace deck-editor-workspace-desktop'
+                  : 'deck-editor-workspace'
+              }
+            >
+              {isDesktop ? searchPanel : null}
+              {editorZones}
+              {isDesktop ? (
+                <div className="deck-editor-details">{cardDetailsPanel}</div>
+              ) : (
+                cardDetailsPanel
+              )}
+            </div>
+            <DeckDragOverlay cardIndex={cardIndex} format={activeDeck?.format ?? 'tcg'} />
+          </DndContext>
+        </Tabs.Content>
+        {!isDesktop ? (
+          <Tabs.Content value="search" className="deck-editor-tab-content">
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
+              <div className="deck-editor-mobile-search">
+                {searchPanel}
+                {cardDetailsPanel}
+              </div>
+              <DeckDragOverlay cardIndex={cardIndex} format={activeDeck?.format ?? 'tcg'} />
+            </DndContext>
+          </Tabs.Content>
+        ) : null}
+        <Tabs.Content value="test-hand" className="deck-editor-tab-content">
+          {testHandContent}
+        </Tabs.Content>
+        <Tabs.Content value="sandbox" className="deck-editor-tab-content">
+          {sandboxContent}
+        </Tabs.Content>
+      </Tabs.Root>
+
+      {visibleNotice !== null ? (
         <div
           role="alert"
           aria-live="assertive"
           className="copy-limit-toast fixed bottom-4 left-1/2 z-50 flex w-[min(90vw,28rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-amber-400/50 bg-[#222635] px-4 py-3 text-sm text-white shadow-xl"
         >
-          <span>{copyLimitNotice}</span>
+          <span>{visibleNotice}</span>
           <button
             type="button"
-            aria-label="Close copy limit notice"
-            onClick={clearCopyLimitNotice}
+            aria-label="Close deck notice"
+            onClick={() => {
+              clearCopyLimitNotice();
+              setDragNotice(null);
+            }}
             className="shrink-0 rounded border border-white/20 px-2 py-1 text-xs font-medium hover:bg-white/10"
           >
             Close

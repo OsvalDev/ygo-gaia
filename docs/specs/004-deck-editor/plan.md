@@ -1,10 +1,10 @@
 # Plan 004: Deck editor
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** Accepted
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-11-30
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-22
 
 ## Technical approach
 

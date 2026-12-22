@@ -9,6 +9,7 @@ import {
   pushHistory,
   redoHistory,
   removeCardFromDeck,
+  resolveDefaultZone,
   reorderZone,
   sortZone,
   undoHistory,
@@ -351,8 +352,20 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
       if (active === null) {
         active = await get().createDeck('New Deck', 'tcg', database);
       }
-      const maxCopies = getFormatRules(active.format).maxCopies;
-      const copyLimitMessage = `Se alcanzó el límite de ${String(maxCopies)} cartas de "${card.name}" en el deck.`;
+      const maxCopiesByBanlist = {
+        forbidden: 0,
+        limited: 1,
+        'semi-limited': 2,
+        unlimited: 3,
+      } as const;
+      const maxCopies = Math.min(
+        getFormatRules(active.format).maxCopies,
+        maxCopiesByBanlist[card.banlist[active.format]],
+      );
+      const copyLimitMessage =
+        maxCopies === 0
+          ? `Cannot add "${card.name}": it is forbidden in ${active.format.toUpperCase()}.`
+          : `Se alcanzó el límite de ${String(maxCopies)} cartas de "${card.name}" en el deck.`;
       const existingCount = [...active.main, ...active.extra, ...active.side].reduce(
         (count, cardId) =>
           count +
@@ -368,9 +381,13 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
       }
       const res = addCardToDeck(active, card, targetZone);
       if (!res.ok) {
+        const message =
+          res.error === 'token-not-allowed'
+            ? `Cannot add "${card.name}": Token cards are not allowed in decks.`
+            : `Cannot add "${card.name}": the ${targetZone ?? resolveDefaultZone(card)} deck is full.`;
         set({
-          announcement: `Cannot add "${card.name}": Token cards are not allowed in decks.`,
-          copyLimitNotice: null,
+          announcement: message,
+          copyLimitNotice: message,
         });
         return false;
       }
@@ -403,6 +420,10 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
       }
       const res = moveCardBetweenZones(active, fromZone, fromIndex, toZone, toIndex);
       if (!res.ok) {
+        if (res.error === 'zone-full') {
+          const message = `Cannot move the card: the ${toZone} deck is full.`;
+          set({ announcement: message, copyLimitNotice: message });
+        }
         return;
       }
       await applyDeckEdit(

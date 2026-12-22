@@ -41,7 +41,7 @@ export interface DeckBackupPayload {
   decks: Deck[];
 }
 
-export type DeckMutationErrorCode = 'token-not-allowed' | 'invalid-index';
+export type DeckMutationErrorCode = 'token-not-allowed' | 'zone-full' | 'invalid-index';
 
 export interface CreateEmptyDeckOptions {
   id: string;
@@ -78,6 +78,10 @@ export function addCardToDeck(
     return err('token-not-allowed');
   }
   const zone = targetZone ?? resolveDefaultZone(card);
+  const maxCards = zone === 'main' ? 60 : 15;
+  if (deck[zone].length >= maxCards) {
+    return err('zone-full');
+  }
   return ok({
     ...deck,
     updatedAt: now,
@@ -124,8 +128,12 @@ export function moveCardBetweenZones(
     return reorderZone(deck, fromZone, fromIndex, targetIdx, now);
   }
 
-  const nextSource = [...source.slice(0, fromIndex), ...source.slice(fromIndex + 1)];
   const dest = deck[toZone];
+  const maxCards = toZone === 'main' ? 60 : 15;
+  if (dest.length >= maxCards) {
+    return err('zone-full');
+  }
+  const nextSource = [...source.slice(0, fromIndex), ...source.slice(fromIndex + 1)];
   const insertAt =
     toIndex === undefined ? dest.length : Math.max(0, Math.min(toIndex, dest.length));
   const nextDest = [...dest.slice(0, insertAt), cardId, ...dest.slice(insertAt)];

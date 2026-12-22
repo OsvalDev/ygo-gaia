@@ -1,9 +1,9 @@
 # Spec 004: Deck editor
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Owner:** OsvalDev
 - **Created:** 2026-11-23
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-22
 - **Milestone:** M2
 
 ## Summary
@@ -67,3 +67,23 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 ## Open questions
 
 - None (all M2 editor decisions resolved).
+
+## Implementation update: 2026-12-22
+
+The deck editor implementation was refined across the `interface` branch and the latest working-tree changes:
+
+- Added an in-editor card details panel, companion search/sidebar controls, and clearer validation presentation.
+- Improved application-shell navigation and deck-editor context for desktop and mobile layouts.
+- Added a unified Main/Extra/Side card grid with drag previews, per-zone sorting, explicit card controls and consistent empty-slot rendering.
+- Added and strengthened component coverage for zone grids, deck editing, validation and banlist behavior.
+- Enforced the active format copy limits (including Forbidden/Limited/Semi-Limited) and exposed accessible notices when cards cannot be added.
+- Enforced domain limits of 60 cards in Main and 15 cards in Extra or Side, including moves between zones.
+- Added accessible feedback and copy-limit notices for rejected additions and full-zone moves.
+
+Repository changes documented here:
+
+| Change                                                                                                            | Commit or state                              |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Deck editor UI, card details, validation and editor state improvements                                            | `846b943 feat(web): improve deck editor UI`  |
+| Unified zone layout and responsive zone grid refinements                                                          | `79992fb feat(web): refine deck zone layout` |
+| Working-tree updates after both commits: banlist/copy-limit enforcement, zone capacity checks and latest UI tests | Uncommitted working-tree changes             |

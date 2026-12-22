@@ -123,4 +123,25 @@ describe('useDeckEditorStore', () => {
     expect(state.copyLimitNotice).toContain('límite de 3');
     db.close();
   });
+
+  it('blocks additions forbidden or limited by the active format banlist', async () => {
+    const db = createYgoGaiaDb(`store-banlist-${String(Date.now())}`);
+    const limited = makeCard(2001, {
+      name: 'Limited Card',
+      banlist: { tcg: 'limited', ocg: 'unlimited' },
+    });
+    const forbidden = makeCard(2002, {
+      name: 'Forbidden Card',
+      banlist: { tcg: 'forbidden', ocg: 'unlimited' },
+    });
+    await useDeckEditorStore.getState().createDeck('Banlist Deck', 'tcg', db);
+
+    expect(await useDeckEditorStore.getState().addCard(limited, 'main', db)).toBe(true);
+    expect(await useDeckEditorStore.getState().addCard(limited, 'main', db)).toBe(false);
+    expect(useDeckEditorStore.getState().announcement).toContain('límite de 1');
+    expect(await useDeckEditorStore.getState().addCard(forbidden, 'main', db)).toBe(false);
+    expect(useDeckEditorStore.getState().announcement).toContain('forbidden in TCG');
+    expect(useDeckEditorStore.getState().getActiveDeck()?.main).toEqual([limited.id]);
+    db.close();
+  });
 });

@@ -1,15 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import type { Deck, DeckCounts, DeckFormat, DeckSortBy } from '@ygo-gaia/deck-core';
-import { useState, type ChangeEvent } from 'react';
+import type { Deck, DeckFormat } from '@ygo-gaia/deck-core';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 
 import { DEMO_DECK_TEMPLATES } from '../demoDecks.js';
 
 export interface DeckManagerBarProps {
   decks: ReadonlyArray<Deck>;
   activeDeck: Deck | null;
-  counts: DeckCounts | null;
-  canUndo: boolean;
-  canRedo: boolean;
   lastDeletedDeckName: string | null;
   onSelectDeck: (deckId: string) => void;
   onCreateDeck: (name: string) => Promise<void>;
@@ -18,22 +15,16 @@ export interface DeckManagerBarProps {
   onDeleteDeck: (deckId: string) => Promise<void>;
   onUndoDelete: () => Promise<void>;
   onFormatChange: (format: DeckFormat) => Promise<void>;
-  onSortMain: (sortBy: DeckSortBy) => Promise<void>;
-  onUndo: () => Promise<void>;
-  onRedo: () => Promise<void>;
   onLoadDemo: (templateKey: string) => Promise<void>;
   onExportBackup: () => void;
   onRestoreBackup: (rawJson: string) => Promise<void>;
   onOpenImportExport: () => void;
 }
 
-/** Deck selector, CRUD actions, undo/redo, sort, backup/restore, and demo deck onboarding. */
+/** Compact deck selector and accessible menu for deck actions. */
 export function DeckManagerBar({
   decks,
   activeDeck,
-  counts,
-  canUndo,
-  canRedo,
   lastDeletedDeckName,
   onSelectDeck,
   onCreateDeck,
@@ -42,18 +33,70 @@ export function DeckManagerBar({
   onDeleteDeck,
   onUndoDelete,
   onFormatChange,
-  onSortMain,
-  onUndo,
-  onRedo,
   onLoadDemo,
   onExportBackup,
   onRestoreBackup,
   onOpenImportExport,
 }: DeckManagerBarProps) {
   const [newName, setNewName] = useState('');
+  const [newDeckOpen, setNewDeckOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-radix-dialog-content], [data-radix-dialog-overlay]') !== null
+      ) {
+        return;
+      }
+      if (
+        event.target instanceof Node &&
+        !menuRef.current?.contains(event.target) &&
+        !menuButtonRef.current?.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  };
+
+  const focusMenuItem = (index: number) => {
+    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    if (items === undefined || items.length === 0) {
+      return;
+    }
+    items[(index + items.length) % items.length]?.focus();
+  };
 
   const handleBackupUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -66,9 +109,9 @@ export function DeckManagerBar({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="deck-selector" className="text-xs font-medium">
+    <>
+      <div className="deck-manager-bar relative flex min-w-0 shrink-0 items-center gap-2">
+        <label htmlFor="deck-selector" className="sr-only">
           Active deck
         </label>
         <select
@@ -77,219 +120,299 @@ export function DeckManagerBar({
           onChange={(event) => {
             onSelectDeck(event.target.value);
           }}
-          className="min-w-44 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+          className="deck-toolbar-control min-w-0 max-w-48 px-2.5 text-xs"
         >
           {decks.length === 0 ? <option value="">No saved decks</option> : null}
           {decks.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.name} ({d.format.toUpperCase()})
+              {d.name}
             </option>
           ))}
         </select>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onCreateDeck(newName.trim() || `Deck ${String(decks.length + 1)}`);
-            setNewName('');
-          }}
-          className="flex items-center gap-1.5"
-        >
-          <input
-            aria-label="New deck name"
-            type="text"
-            value={newName}
-            onChange={(event) => {
-              setNewName(event.target.value);
-            }}
-            placeholder="New deck name"
-            className="w-36 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
-          />
-          <button
-            type="submit"
-            className="rounded-md bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-text)]"
-          >
-            New deck
-          </button>
-        </form>
-
         {activeDeck !== null ? (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                setRenameValue(activeDeck.name);
-                setRenameOpen(true);
+            <label htmlFor="deck-format-select" className="sr-only">
+              Format
+            </label>
+            <select
+              id="deck-format-select"
+              value={activeDeck.format}
+              onChange={(event) => {
+                const val = event.target.value;
+                if (val === 'tcg' || val === 'ocg') {
+                  void onFormatChange(val);
+                }
               }}
-              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
+              className="deck-toolbar-control px-2 text-xs"
             >
-              Rename
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                void onDuplicateDeck(activeDeck.id);
-              }}
-              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
-            >
-              Duplicate
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteOpen(true);
-              }}
-              className="rounded-md border border-red-500/40 bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400"
-            >
-              Delete
-            </button>
+              <option value="tcg">TCG</option>
+              <option value="ocg">OCG</option>
+            </select>
           </>
         ) : null}
 
         <button
+          ref={menuButtonRef}
           type="button"
-          onClick={onOpenImportExport}
-          className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)]"
+          aria-label="More deck actions"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-controls="deck-actions-menu"
+          onClick={() => {
+            setMenuOpen((open) => !open);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setMenuOpen(true);
+            }
+          }}
+          className="deck-toolbar-control w-9 px-0 text-lg leading-none"
         >
-          Import / Export
+          ⋯
         </button>
-      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          {activeDeck !== null ? (
-            <>
-              <label htmlFor="deck-format-select" className="font-medium">
-                Format
-              </label>
-              <select
-                id="deck-format-select"
-                value={activeDeck.format}
-                onChange={(event) => {
-                  const val = event.target.value;
-                  if (val === 'tcg' || val === 'ocg') {
-                    void onFormatChange(val);
-                  }
-                }}
-                className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
-              >
-                <option value="tcg">TCG</option>
-                <option value="ocg">OCG</option>
-              </select>
-
-              <button
-                type="button"
-                disabled={!canUndo}
-                onClick={() => {
-                  void onUndo();
-                }}
-                className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 disabled:opacity-40"
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                disabled={!canRedo}
-                onClick={() => {
-                  void onRedo();
-                }}
-                className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 disabled:opacity-40"
-              >
-                Redo
-              </button>
-
-              <span className="text-[var(--text-muted)]">Sort Main:</span>
-              {(['type', 'name', 'level'] as const).map((by) => (
-                <button
-                  key={by}
-                  type="button"
-                  onClick={() => {
-                    void onSortMain(by);
-                  }}
-                  className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 capitalize hover:border-[var(--accent)]"
-                >
-                  {by}
-                </button>
-              ))}
-            </>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {decks.length > 0 ? (
+        {menuOpen ? (
+          <div
+            id="deck-actions-menu"
+            ref={menuRef}
+            role="menu"
+            aria-label="Deck actions"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              const items =
+                menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+              const currentIndex =
+                items === undefined
+                  ? -1
+                  : Array.from(items).findIndex((item) => item === document.activeElement);
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                focusMenuItem(currentIndex + 1);
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                focusMenuItem(currentIndex <= 0 ? (items?.length ?? 1) - 1 : currentIndex - 1);
+              } else if (event.key === 'Home') {
+                event.preventDefault();
+                focusMenuItem(0);
+              } else if (event.key === 'End') {
+                event.preventDefault();
+                focusMenuItem((items?.length ?? 1) - 1);
+              }
+            }}
+            className="absolute top-full right-0 z-30 mt-1 w-60 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-1 shadow-xl"
+          >
             <button
               type="button"
-              onClick={onExportBackup}
-              className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 hover:border-[var(--accent)]"
-            >
-              Backup JSON
-            </button>
-          ) : null}
-          <label className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 hover:border-[var(--accent)]">
-            Restore JSON
-            <input
-              type="file"
-              accept=".json,application/json"
-              onChange={(event) => {
-                void handleBackupUpload(event);
+              role="menuitem"
+              onClick={() => {
+                setNewName('');
+                setMenuOpen(false);
+                setNewDeckOpen(true);
               }}
-              className="sr-only"
-            />
-          </label>
-        </div>
+              className="deck-toolbar-menu-item"
+            >
+              New deck
+            </button>
+            {activeDeck !== null ? (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setRenameValue(activeDeck.name);
+                    setMenuOpen(false);
+                    setRenameOpen(true);
+                  }}
+                  className="deck-toolbar-menu-item"
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    closeMenu();
+                    void onDuplicateDeck(activeDeck.id);
+                  }}
+                  className="deck-toolbar-menu-item"
+                >
+                  Duplicate
+                </button>
+              </>
+            ) : null}
+            <div role="separator" className="my-1 border-t border-[var(--border)]" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={onOpenImportExport}
+              className="deck-toolbar-menu-item"
+            >
+              Import / Export
+            </button>
+            {decks.length > 0 ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  closeMenu();
+                  onExportBackup();
+                }}
+                className="deck-toolbar-menu-item"
+              >
+                Backup JSON
+              </button>
+            ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                closeMenu();
+                restoreInputRef.current?.click();
+              }}
+              className="deck-toolbar-menu-item"
+            >
+              Restore JSON
+            </button>
+            {decks.length === 0 ? (
+              <>
+                <div role="separator" className="my-1 border-t border-[var(--border)]" />
+                <span
+                  role="presentation"
+                  className="block px-3 py-1 text-[11px] text-[var(--text-muted)]"
+                >
+                  Load a demo deck
+                </span>
+                {DEMO_DECK_TEMPLATES.map((template) => (
+                  <button
+                    key={template.key}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      closeMenu();
+                      void onLoadDemo(template.key);
+                    }}
+                    className="deck-toolbar-menu-item"
+                  >
+                    {template.name}
+                  </button>
+                ))}
+              </>
+            ) : null}
+            {activeDeck !== null ? (
+              <>
+                <div role="separator" className="my-1 border-t border-[var(--border)]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleteOpen(true);
+                  }}
+                  className="deck-toolbar-menu-item text-red-400 hover:bg-red-500/10"
+                >
+                  Delete
+                </button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        <input
+          ref={restoreInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => {
+            void handleBackupUpload(event);
+          }}
+          className="sr-only"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+
+        {lastDeletedDeckName !== null ? (
+          <div
+            role="status"
+            className="absolute top-full left-0 z-20 mt-1 flex min-w-64 items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs shadow-lg"
+          >
+            <span>Deleted &ldquo;{lastDeletedDeckName}&rdquo;.</span>
+            <button
+              type="button"
+              onClick={() => {
+                void onUndoDelete();
+              }}
+              className="font-semibold text-[var(--accent)] underline"
+            >
+              Undo delete
+            </button>
+          </div>
+        ) : null}
       </div>
 
-      {counts !== null ? (
-        <p className="text-xs text-[var(--text-muted)]">
-          Breakdown: {String(counts.breakdown.monster)} Monster · {String(counts.breakdown.spell)}{' '}
-          Spell · {String(counts.breakdown.trap)} Trap
-          {counts.breakdown.unknown > 0 ? ` · ${String(counts.breakdown.unknown)} Unknown` : ''}
-        </p>
-      ) : null}
-
-      {lastDeletedDeckName !== null ? (
-        <div
-          role="status"
-          className="flex items-center justify-between rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
-        >
-          <span>Deleted &ldquo;{lastDeletedDeckName}&rdquo;.</span>
-          <button
-            type="button"
-            onClick={() => {
-              void onUndoDelete();
+      <Dialog.Root open={newDeckOpen} onOpenChange={setNewDeckOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+          <Dialog.Content
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              menuButtonRef.current?.focus();
             }}
-            className="font-semibold text-[var(--accent)] underline"
+            className="deck-editor-dialog fixed top-1/2 left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 shadow-2xl"
           >
-            Undo delete
-          </button>
-        </div>
-      ) : null}
-
-      {decks.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[var(--border)] bg-[var(--surface)] p-3">
-          <p className="text-xs font-semibold">Start with a preloaded demo deck (1 click):</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {DEMO_DECK_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.key}
-                type="button"
-                onClick={() => {
-                  void onLoadDemo(tpl.key);
+            <Dialog.Title className="text-base font-semibold">New deck</Dialog.Title>
+            <Dialog.Description className="mt-1 text-xs text-[var(--text-muted)]">
+              Choose a name for your deck.
+            </Dialog.Description>
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onCreateDeck(newName.trim() || `Deck ${String(decks.length + 1)}`);
+                setNewDeckOpen(false);
+              }}
+            >
+              <label htmlFor="new-deck-name" className="sr-only">
+                New deck name
+              </label>
+              <input
+                id="new-deck-name"
+                type="text"
+                value={newName}
+                onChange={(event) => {
+                  setNewName(event.target.value);
                 }}
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-left text-xs hover:border-[var(--accent)]"
-              >
-                <span className="block font-semibold">{tpl.name}</span>
-                <span className="text-[11px] text-[var(--text-muted)]">{tpl.description}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+                placeholder="Deck name"
+                className="deck-toolbar-control w-full px-3 text-sm"
+              />
+              <div className="flex justify-end gap-2">
+                <Dialog.Close asChild>
+                  <button type="button" className="deck-toolbar-control px-3 text-xs">
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button
+                  type="submit"
+                  className="deck-toolbar-control deck-toolbar-control-primary px-3 text-xs font-semibold"
+                >
+                  Create deck
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <Dialog.Root open={renameOpen} onOpenChange={setRenameOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl">
+          <Dialog.Content
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              menuButtonRef.current?.focus();
+            }}
+            className="deck-editor-dialog fixed top-1/2 left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 shadow-2xl"
+          >
             <Dialog.Title className="text-base font-bold">Rename deck</Dialog.Title>
             <Dialog.Description className="mt-1 text-xs text-[var(--text-muted)]">
               Enter a new name for this deck.
@@ -311,20 +434,17 @@ export function DeckManagerBar({
                 onChange={(event) => {
                   setRenameValue(event.target.value);
                 }}
-                className="w-full rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-sm"
+                className="deck-toolbar-control w-full px-3 text-sm"
               />
               <div className="flex justify-end gap-2">
                 <Dialog.Close asChild>
-                  <button
-                    type="button"
-                    className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs"
-                  >
+                  <button type="button" className="deck-toolbar-control px-3 text-xs">
                     Cancel
                   </button>
                 </Dialog.Close>
                 <button
                   type="submit"
-                  className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]"
+                  className="deck-toolbar-control deck-toolbar-control-primary px-3 text-xs font-semibold"
                 >
                   Save
                 </button>
@@ -337,17 +457,20 @@ export function DeckManagerBar({
       <Dialog.Root open={deleteOpen} onOpenChange={setDeleteOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl">
+          <Dialog.Content
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              menuButtonRef.current?.focus();
+            }}
+            className="deck-editor-dialog fixed top-1/2 left-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 shadow-2xl"
+          >
             <Dialog.Title className="text-base font-bold">Delete deck?</Dialog.Title>
             <Dialog.Description className="mt-1 text-xs text-[var(--text-muted)]">
               &ldquo;{activeDeck?.name}&rdquo; will be removed. You can undo immediately after.
             </Dialog.Description>
             <div className="mt-4 flex justify-end gap-2">
               <Dialog.Close asChild>
-                <button
-                  type="button"
-                  className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs"
-                >
+                <button type="button" className="deck-toolbar-control px-3 text-xs">
                   Cancel
                 </button>
               </Dialog.Close>
@@ -359,7 +482,7 @@ export function DeckManagerBar({
                   }
                   setDeleteOpen(false);
                 }}
-                className="rounded-md bg-red-700 px-3 py-1.5 text-xs font-medium text-white"
+                className="deck-toolbar-control deck-toolbar-control-danger px-3 text-xs font-semibold"
               >
                 Confirm delete
               </button>
@@ -367,6 +490,6 @@ export function DeckManagerBar({
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </div>
+    </>
   );
 }

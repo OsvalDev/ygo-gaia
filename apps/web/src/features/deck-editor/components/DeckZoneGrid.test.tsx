@@ -36,7 +36,13 @@ function getZoneTitle(zone: DeckZone): string {
   return zone === 'extra' ? 'Extra' : 'Side';
 }
 
-function renderGrid(zone: DeckZone, cardCount: number, card = CARD, onMoveZone = vi.fn()) {
+function renderGrid(
+  zone: DeckZone,
+  cardCount: number,
+  card = CARD,
+  onMoveZone = vi.fn(),
+  cardIndex = new Map([[card.id, card]]),
+) {
   return render(
     <DndContext>
       <DeckZoneGrid
@@ -44,7 +50,7 @@ function renderGrid(zone: DeckZone, cardCount: number, card = CARD, onMoveZone =
         title={`${getZoneTitle(zone)} Deck`}
         limitLabel={zone === 'main' ? '40–60' : '0–15'}
         cardIds={Array.from({ length: cardCount }, (_, index) => index + 1)}
-        cardIndex={new Map([[card.id, card]])}
+        cardIndex={cardIndex}
         format="tcg"
         highlightedCardIds={[]}
         selectedCardId={null}
@@ -73,6 +79,27 @@ describe('DeckZoneGrid', () => {
     ).toHaveStyle(`grid-template-columns: repeat(${String(columns)}, minmax(0, 1fr))`);
   });
 
+  it('renders Main Deck cards in one grid without type subsections', () => {
+    const spell: Card = { ...CARD, id: 2, frameType: 'spell', typeFlags: ['Spell'] };
+    const trap: Card = { ...CARD, id: 3, frameType: 'trap', typeFlags: ['Trap'] };
+    renderGrid(
+      'main',
+      3,
+      CARD,
+      vi.fn(),
+      new Map([
+        [1, CARD],
+        [2, spell],
+        [3, trap],
+      ]),
+    );
+
+    const region = screen.getByRole('region', { name: 'Main Deck zone' });
+    expect(region.querySelectorAll('.grid')).toHaveLength(1);
+    expect(region.querySelectorAll('.deck-zone-card')).toHaveLength(3);
+    expect(screen.queryByRole('heading', { name: /Monsters|Spells|Traps/ })).toBeNull();
+  });
+
   it.each(['extra', 'side'] as const)('keeps 15 slots in one row for the %s deck', (zone) => {
     renderGrid(zone, 2);
 
@@ -84,6 +111,15 @@ describe('DeckZoneGrid', () => {
     );
     expect(region.querySelectorAll('[aria-label^="Empty slot"]')).toHaveLength(13);
     expect(region.querySelector('.overflow-x-auto')).toBeNull();
+  });
+
+  it.each(['extra', 'side'] as const)('shows all empty slots in an empty %s deck', (zone) => {
+    renderGrid(zone, 0);
+
+    const region = screen.getByRole('region', {
+      name: `${getZoneTitle(zone)} Deck zone`,
+    });
+    expect(region.querySelectorAll('[aria-label^="Empty slot"]')).toHaveLength(15);
   });
 
   it('removes reorder arrows while retaining drag handles', () => {

@@ -1,7 +1,8 @@
-import { useDroppable } from '@dnd-kit/core';
+import { useDndContext, useDroppable } from '@dnd-kit/core';
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { resolveDefaultZone, type Card, type DeckFormat, type DeckZone } from '@ygo-gaia/deck-core';
+import type { ReactNode } from 'react';
 
 import { CardTileVisual } from '../../../components/CardTile.js';
 import { resolveAssetUrl } from '../../card-search/index.js';
@@ -78,7 +79,7 @@ function SortableDeckCard({
         event.preventDefault();
         onRemove(zone, index, card?.name);
       }}
-      className={`group relative flex min-w-0 flex-col rounded-md border bg-[var(--surface)] p-1 text-xs ${
+      className={`deck-zone-card group relative flex min-w-0 flex-col rounded-md border bg-[var(--surface)] p-1 text-xs ${
         highlighted
           ? 'border-red-500 ring-2 ring-red-500'
           : selected
@@ -110,11 +111,11 @@ function SortableDeckCard({
         />
       </button>
 
-      <p className="mt-1 truncate text-[10px] font-medium" title={label}>
+      <p className="deck-card-label mt-1 truncate text-[10px] font-medium" title={label}>
         {label}
       </p>
 
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+      <div className="deck-card-actions mt-1 flex flex-wrap items-center justify-between gap-1">
         <div role="group" aria-label={`${label} copy controls`} className="flex items-center gap-1">
           {card !== undefined ? (
             <button
@@ -167,6 +168,7 @@ export interface DeckZoneGridProps {
   cardIds: ReadonlyArray<number>;
   cardIndex: ReadonlyMap<number, Card>;
   format: DeckFormat;
+  headerActions?: ReactNode;
   highlightedCardIds: ReadonlyArray<number>;
   selectedCardId: number | null;
   onAddCard: (card: Card, zone: DeckZone) => void;
@@ -183,6 +185,7 @@ export function DeckZoneGrid({
   cardIds,
   cardIndex,
   format,
+  headerActions,
   highlightedCardIds,
   selectedCardId,
   onAddCard,
@@ -191,7 +194,34 @@ export function DeckZoneGrid({
   onMoveZone,
 }: DeckZoneGridProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `zone:${zone}` });
-  const itemIds = cardIds.map((cardId, idx) => makeZoneItemId(zone, idx, cardId));
+  const { active, over } = useDndContext();
+  const entries = cardIds.map((cardId, index) => ({
+    cardId,
+    index,
+    itemId: makeZoneItemId(zone, index, cardId),
+  }));
+  const activeId = active === null ? null : String(active.id);
+  const isSearchDrag = activeId?.startsWith('search:') ?? false;
+  const overId = over === null ? null : String(over.id);
+  const overZone = overId?.startsWith('zone:')
+    ? overId.slice(5)
+    : (parseZoneItemId(overId ?? '')?.zone ?? null);
+  const previewZone = isSearchDrag ? overZone : null;
+  const previewCard = isSearchDrag
+    ? (active?.data.current?.['card'] as Card | undefined)
+    : undefined;
+  const previewId = previewZone === zone ? activeId : null;
+  const targetIndex = entries.findIndex((entry) => entry.itemId === overId);
+  const previewIndex = targetIndex < 0 ? entries.length : targetIndex;
+  const entriesWithPreview =
+    previewId === null || previewCard === undefined
+      ? entries
+      : [
+          ...entries.slice(0, previewIndex),
+          { cardId: previewCard.id, index: -1, itemId: previewId },
+          ...entries.slice(previewIndex),
+        ];
+  const itemsWithPreview = entriesWithPreview.map((entry) => entry.itemId);
   const highlightedSet = new Set(highlightedCardIds);
   const maxCount = zone === 'main' ? 60 : 15;
   const progress = Math.min((cardIds.length / maxCount) * 100, 100);
@@ -206,17 +236,18 @@ export function DeckZoneGrid({
     <section
       aria-label={`${title} zone`}
       ref={setNodeRef}
-      className={`rounded-xl border p-3 transition-colors ${
+      className={`deck-zone-panel rounded-xl border p-3 transition-colors ${
         isOver
           ? 'border-[var(--accent)] bg-[var(--surface)]'
           : 'border-[var(--border)] bg-[var(--surface-elevated)]'
       }`}
     >
-      <div className="mb-2 flex items-center gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">
           {title} <span className="text-sm font-bold text-[#62d0a6]">{String(cardIds.length)}</span>
           <span className="text-xs font-normal text-[var(--text-muted)]"> / {limitLabel}</span>
         </h2>
+        {headerActions}
       </div>
       <div aria-hidden="true" className="mb-3 h-1 overflow-hidden rounded-full bg-[var(--surface)]">
         <div
@@ -225,16 +256,23 @@ export function DeckZoneGrid({
         />
       </div>
 
-      <SortableContext items={itemIds} strategy={rectSortingStrategy}>
-        <div className="grid min-w-0 gap-2" style={gridStyle}>
-          {zone === 'main' && cardIds.length === 0 ? (
+      <SortableContext items={itemsWithPreview} strategy={rectSortingStrategy}>
+        {zone === 'main' && cardIds.length === 0 && previewId === null ? (
+          <div className="deck-card-grid grid min-w-0 gap-2" style={gridStyle}>
             <p className="col-span-full rounded border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
               No cards in {title}. Add cards from search or drag them here.
             </p>
-          ) : (
-            cardIds.map((cardId, index) => {
-              const itemId = itemIds[index] ?? makeZoneItemId(zone, index, cardId);
-              return (
+          </div>
+        ) : (
+          <div className="deck-card-grid grid min-w-0 gap-2" style={gridStyle}>
+            {entriesWithPreview.map(({ cardId, index, itemId }) =>
+              index < 0 ? (
+                <div
+                  key={itemId}
+                  aria-hidden="true"
+                  className="deck-card-drop-preview aspect-[59/86] min-w-0 rounded-md border-2 border-dashed border-[var(--accent)] bg-[var(--accent)]/10"
+                />
+              ) : (
                 <SortableDeckCard
                   key={itemId}
                   itemId={itemId}
@@ -250,17 +288,19 @@ export function DeckZoneGrid({
                   onRemove={onRemove}
                   onMoveZone={onMoveZone}
                 />
-              );
-            })
-          )}
-          {Array.from({ length: emptySlotCount }, (_, index) => (
-            <div
-              key={`empty:${String(index)}`}
-              aria-label={`Empty slot ${String(cardIds.length + index + 1)} in ${title}`}
-              className="aspect-[70/100] min-w-0 rounded-md border border-dashed border-[var(--border)] bg-[var(--surface)]/40"
-            />
-          ))}
-        </div>
+              ),
+            )}
+            {zone !== 'main'
+              ? Array.from({ length: emptySlotCount }, (_, index) => (
+                  <div
+                    key={`empty:${String(index)}`}
+                    aria-label={`Empty slot ${String(cardIds.length + index + 1)} in ${title}`}
+                    className="aspect-[70/100] min-w-0 rounded-md border border-dashed border-[var(--border)] bg-[var(--surface)]/40"
+                  />
+                ))
+              : null}
+          </div>
+        )}
       </SortableContext>
     </section>
   );
