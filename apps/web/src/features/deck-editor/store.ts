@@ -84,6 +84,7 @@ export interface DeckEditorState {
     cardName?: string,
     database?: YgoGaiaDb,
   ) => Promise<void>;
+  saveActiveDeck: (database?: YgoGaiaDb) => Promise<boolean>;
   sortDeckZone: (
     zone: DeckZone,
     cardIndex: ReadonlyMap<number, Card>,
@@ -447,6 +448,19 @@ export const useDeckEditorStore = create<DeckEditorState>((set, get) => {
         `Reordered ${cardName ?? 'card'} in ${zone} to position ${String(toIndex + 1)}.`,
         database,
       );
+    },
+
+    saveActiveDeck: async (database) => {
+      const active = get().getActiveDeck();
+      if (active === null) {
+        return false;
+      }
+      const res = await saveDeckRecord(active, database);
+      set({
+        storageWarning: res.ok ? null : res.error,
+        announcement: res.ok ? `Saved deck "${active.name}".` : res.error,
+      });
+      return res.ok;
     },
 
     sortDeckZone: async (zone, cardIndex, sortBy, database) => {

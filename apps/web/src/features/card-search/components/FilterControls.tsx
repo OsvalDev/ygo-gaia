@@ -81,10 +81,11 @@ function parseNullableNumber(raw: string): number | null {
 
 export interface FilterControlsProps {
   availableArchetypes: ReadonlyArray<string>;
+  showFormat?: boolean;
 }
 
 /** Accessible multi-criteria card filter controls shared by desktop sidebar and mobile sheet. */
-export function FilterControls({ availableArchetypes }: FilterControlsProps) {
+export function FilterControls({ availableArchetypes, showFormat = true }: FilterControlsProps) {
   const filters = useCardSearchStore((state) => state.filters);
   const updateFilter = useCardSearchStore((state) => state.updateFilter);
   const resetFilters = useCardSearchStore((state) => state.resetFilters);
@@ -105,26 +106,28 @@ export function FilterControls({ availableArchetypes }: FilterControlsProps) {
         </button>
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className="font-medium">Format</legend>
-        <div className="flex gap-4">
-          {(['tcg', 'ocg'] as const).map((fmt) => (
-            <label key={fmt} className="flex min-h-7 items-center gap-2">
-              <input
-                type="radio"
-                name="banlist-format"
-                value={fmt}
-                checked={filters.format === fmt}
-                onChange={() => {
-                  updateFilter('format', fmt);
-                }}
-                className="h-4 w-4 shrink-0"
-              />
-              <span className="uppercase">{fmt}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {showFormat ? (
+        <fieldset className="space-y-2">
+          <legend className="font-medium">Format</legend>
+          <div className="flex gap-4">
+            {(['tcg', 'ocg'] as const).map((fmt) => (
+              <label key={fmt} className="flex min-h-7 items-center gap-2">
+                <input
+                  type="radio"
+                  name="banlist-format"
+                  value={fmt}
+                  checked={filters.format === fmt}
+                  onChange={() => {
+                    updateFilter('format', fmt);
+                  }}
+                  className="h-4 w-4 shrink-0"
+                />
+                <span className="uppercase">{fmt}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
 
       <fieldset className="space-y-2">
         <legend className="font-medium">Card frame</legend>

@@ -100,6 +100,26 @@ body {
   color: #eef0f8;
 }
 
+.deck-editor-dialog .import-deck-file {
+  color: var(--text-muted);
+}
+
+.deck-editor-dialog .import-deck-file::file-selector-button {
+  min-height: 32px;
+  margin-right: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #22263a;
+  padding: 0 0.75rem;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.deck-editor-dialog .import-deck-file::file-selector-button:hover {
+  border-color: var(--accent);
+}
+
 .deck-toolbar-control {
   min-height: 36px;
   border: 1px solid #363c55;
@@ -351,6 +371,35 @@ body {
 @container (max-width: 76px) {
   .deck-card-label {
     display: none;
+  }
+
+  .deck-card-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+    padding: 1px;
+  }
+
+  .deck-card-actions [role='group'] {
+    display: contents;
+  }
+
+  .deck-card-actions button {
+    min-width: 0;
+    min-height: 14px;
+    width: 100%;
+    padding: 0;
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .deck-card-actions > button {
+    font-size: 0;
+  }
+
+  .deck-card-actions > button::after {
+    content: attr(data-short-label);
+    font-size: 8px;
   }
 }
 

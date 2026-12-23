@@ -3,6 +3,7 @@ import type { Card, DeckFormat } from '@ygo-gaia/deck-core';
 import { type RefObject } from 'react';
 
 import { BanlistBadge } from '../../../components/BanlistBadge.js';
+import { FilterControls } from '../../card-search/components/FilterControls.js';
 import { resolveAssetUrl } from '../../card-search/index.js';
 
 export interface DeckSearchSidebarProps {
@@ -10,7 +11,7 @@ export interface DeckSearchSidebarProps {
   onQueryChange: (next: string) => void;
   searchInputRef: RefObject<HTMLInputElement | null>;
   results: ReadonlyArray<Card>;
-  deckCardCounts: ReadonlyMap<number, number>;
+  availableArchetypes: ReadonlyArray<string>;
   selectedCardId: number | null;
   format: DeckFormat;
   isCatalogLoading: boolean;
@@ -21,14 +22,12 @@ export interface DeckSearchSidebarProps {
 function DraggableSearchRow({
   card,
   format,
-  inDeckCount,
   selected,
   onAddCard,
   onSelectCard,
 }: {
   card: Card;
   format: DeckFormat;
-  inDeckCount: number;
   selected: boolean;
   onAddCard: (card: Card) => void;
   onSelectCard: (cardId: number) => void;
@@ -70,37 +69,12 @@ function DraggableSearchRow({
             />
           ) : (
             <div className="flex aspect-[59/86] w-full items-center justify-center border-b border-[var(--border)] bg-[var(--surface-elevated)] p-2 text-center text-[10px] text-[var(--text-muted)]">
-              {card.name}
+              <span className="sr-only">No card image available</span>
             </div>
           )}
           <BanlistBadge status={card.banlist[format]} className="absolute top-1 left-1" />
-          {inDeckCount > 0 ? (
-            <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              ×{String(inDeckCount)}
-            </span>
-          ) : null}
-        </div>
-        <div className="min-h-11 px-1.5 py-1">
-          <p className="line-clamp-2 text-[10px] leading-3 font-semibold" title={card.name}>
-            {card.name}
-          </p>
-          <p className="truncate text-[9px] text-[var(--text-muted)]">{card.frameType}</p>
         </div>
       </button>
-
-      <button
-        type="button"
-        aria-label={`Add ${card.name} to deck`}
-        onClick={() => {
-          onAddCard(card);
-        }}
-        className="mt-1 min-h-8 w-full rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-1 py-1 text-[10px] font-medium hover:border-[var(--accent)]"
-      >
-        + Add
-      </button>
-      <span className="block truncate text-center text-[10px] text-[var(--text-muted)]">
-        In deck: {String(inDeckCount)}
-      </span>
     </li>
   );
 }
@@ -111,7 +85,7 @@ export function DeckSearchSidebar({
   onQueryChange,
   searchInputRef,
   results,
-  deckCardCounts,
+  availableArchetypes,
   selectedCardId,
   format,
   isCatalogLoading,
@@ -140,19 +114,25 @@ export function DeckSearchSidebar({
         className="mt-1.5 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm"
       />
 
+      <details className="mt-2 max-h-56 shrink-0 overflow-y-auto rounded-md border border-[var(--border)] p-2">
+        <summary className="cursor-pointer text-xs font-semibold">Advanced search</summary>
+        <div className="pt-3">
+          <FilterControls availableArchetypes={availableArchetypes} showFormat={false} />
+        </div>
+      </details>
+
       <p className="mt-2 text-[11px] text-[var(--text-muted)]">
         {isCatalogLoading
           ? 'Loading card catalog…'
           : `Showing ${String(visible.length)} of ${String(results.length)} matching cards`}
       </p>
 
-      <ul className="mt-3 grid grid-cols-3 content-start justify-between gap-x-2 gap-y-3 overflow-y-auto pr-1">
+      <ul className="mt-3 grid min-h-0 flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto pr-1">
         {visible.map((card) => (
           <DraggableSearchRow
             key={card.id}
             card={card}
             format={format}
-            inDeckCount={deckCardCounts.get(card.id) ?? 0}
             selected={selectedCardId === card.id}
             onAddCard={onAddCard}
             onSelectCard={onSelectCard}

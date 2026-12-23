@@ -116,7 +116,11 @@ function SortableDeckCard({
       </p>
 
       <div className="deck-card-actions mt-1 flex flex-wrap items-center justify-between gap-1">
-        <div role="group" aria-label={`${label} copy controls`} className="flex items-center gap-1">
+        <div
+          role="group"
+          aria-label={`${label} copy controls`}
+          className="flex flex-wrap items-center justify-center gap-1"
+        >
           {card !== undefined ? (
             <button
               type="button"
@@ -151,6 +155,7 @@ function SortableDeckCard({
               onMoveZone(zone, index, target, card?.name);
             }}
             title={`Move ${label} to ${target} deck`}
+            data-short-label={target === 'main' ? 'M' : target === 'extra' ? 'E' : 'S'}
             className="inline-flex min-h-6 items-center justify-center rounded border border-[var(--border)] px-1 text-[9px] hover:border-[var(--accent)]"
           >
             {target === 'main' ? 'Main' : target === 'extra' ? 'Extra' : 'Side'}

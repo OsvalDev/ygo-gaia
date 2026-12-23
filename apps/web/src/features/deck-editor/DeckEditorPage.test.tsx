@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Card } from '@ygo-gaia/deck-core';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useCardSearchStore } from '../card-search/index.js';
+import { DEFAULT_FILTER_STATE, useCardSearchStore } from '../card-search/index.js';
 
 import { DeckEditorPage } from './DeckEditorPage.js';
 import { useDeckEditorStore } from './store.js';
@@ -60,6 +60,8 @@ describe('DeckEditorPage', () => {
   beforeEach(() => {
     useCardSearchStore.setState({
       cards: FIXTURE_CARDS,
+      filters: DEFAULT_FILTER_STATE,
+      searchMatchIds: null,
       catalogStatus: 'ready',
       manifest: {
         version: 'v1',
@@ -99,7 +101,13 @@ describe('DeckEditorPage', () => {
 
     expect(await screen.findByText(/Main Deck/i)).toBeInTheDocument();
 
-    const addTokenBtn = screen.getByRole('button', { name: 'Add Sheep Token to deck' });
+    const searchSidebar = screen.getByRole('complementary', { name: 'Card search for deck' });
+    await user.click(
+      within(searchSidebar).getByRole('button', { name: 'View details for Sheep Token' }),
+    );
+    const addTokenBtn = screen.getByRole('button', {
+      name: 'Add Sheep Token from card details to deck',
+    });
     await user.click(addTokenBtn);
 
     expect(
@@ -162,11 +170,13 @@ describe('DeckEditorPage', () => {
     expect(screen.getByRole('heading', { name: 'Card details' })).toBeInTheDocument();
     expect(screen.getByText('Legendary dragon.')).toBeInTheDocument();
 
-    const addButton = screen.getByRole('button', { name: 'Add Blue-Eyes White Dragon to deck' });
+    const addButton = screen.getByRole('button', {
+      name: 'Add Blue-Eyes White Dragon from card details to deck',
+    });
     for (let count = 1; count <= 3; count += 1) {
       await user.click(addButton);
       await screen.findByText(`Added Blue-Eyes White Dragon to main.`);
-      await screen.findByText(`×${String(count)}`);
+      await screen.findByText(`Copies in deck: ${String(count)} / 3`);
     }
     await waitFor(() => {
       expect(
@@ -190,5 +200,62 @@ describe('DeckEditorPage', () => {
     expect(useDeckEditorStore.getState().copyLimitNotice).toContain('límite de 3');
 
     expect(useDeckEditorStore.getState().getActiveDeck()?.main).toHaveLength(3);
+  });
+
+  it('filters cards, applies sorting immediately, and shows save feedback', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DeckEditorPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(useDeckEditorStore.getState().hydrated).toBe(true);
+    });
+    const deck = await useDeckEditorStore.getState().createDeck('Sort test');
+    const unsortedDeck = {
+      ...deck,
+      main: [73915052, 89631139],
+    };
+    useDeckEditorStore.setState({
+      decks: [unsortedDeck],
+      activeDeckId: deck.id,
+    });
+
+    const searchSidebar = screen.getByRole('complementary', { name: 'Card search for deck' });
+    await user.click(within(searchSidebar).getByText('Advanced search'));
+    await user.selectOptions(within(searchSidebar).getByLabelText('Monster type / race'), 'Dragon');
+    expect(
+      within(searchSidebar).getByRole('button', {
+        name: 'View details for Blue-Eyes White Dragon',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(searchSidebar).queryByRole('button', { name: 'View details for Sheep Token' }),
+    ).not.toBeInTheDocument();
+    expect(within(searchSidebar).queryByText('Blue-Eyes White Dragon')).not.toBeInTheDocument();
+    expect(within(searchSidebar).queryByText(/In deck:/)).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Sort Main Deck by'), 'name');
+    await waitFor(() => {
+      expect(useDeckEditorStore.getState().getActiveDeck()?.main).toEqual([89631139, 73915052]);
+      const mainZone = screen.getByRole('region', { name: 'Main Deck zone' });
+      expect(
+        within(mainZone)
+          .getAllByRole('button', { name: /View details for .* in main/ })
+          .map((button) => button.getAttribute('aria-label')),
+      ).toEqual([
+        'View details for Blue-Eyes White Dragon in main',
+        'View details for Sheep Token in main',
+      ]);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save active deck' }));
+    const noticeButton = await screen.findByRole('button', { name: 'Close deck notice' });
+    expect(noticeButton.closest('[role="alert"]')).toHaveClass('copy-limit-toast');
+    expect(noticeButton.closest('[role="alert"]')).toHaveTextContent(
+      /Saved deck "Sort test"\.|Browser storage is unavailable or full/,
+    );
   });
 });

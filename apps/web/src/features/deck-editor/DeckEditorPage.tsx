@@ -34,7 +34,6 @@ import { CardTileVisual } from '../../components/CardTile.js';
 import { formatCodecError } from '../../lib/messages.js';
 import {
   createSearchClient,
-  DEFAULT_FILTER_STATE,
   filterCards,
   loadCardCatalog,
   resolveAssetUrl,
@@ -128,6 +127,8 @@ function DeckDragOverlay({
 export function DeckEditorPage() {
   const [activeTab, setActiveTab] = useState<'deck' | 'search' | 'test-hand' | 'sandbox'>('deck');
   const cards = useCardSearchStore((s) => s.cards);
+  const searchFilters = useCardSearchStore((s) => s.filters);
+  const updateSearchFilter = useCardSearchStore((s) => s.updateFilter);
   const manifest = useCardSearchStore((s) => s.manifest);
   const catalogStatus = useCardSearchStore((s) => s.catalogStatus);
   const setCatalogLoading = useCardSearchStore((s) => s.setCatalogLoading);
@@ -155,6 +156,7 @@ export function DeckEditorPage() {
   const removeCard = useDeckEditorStore((s) => s.removeCard);
   const moveCard = useDeckEditorStore((s) => s.moveCard);
   const reorderCard = useDeckEditorStore((s) => s.reorderCard);
+  const saveActiveDeck = useDeckEditorStore((s) => s.saveActiveDeck);
   const sortDeckZone = useDeckEditorStore((s) => s.sortDeckZone);
   const undo = useDeckEditorStore((s) => s.undo);
   const redo = useDeckEditorStore((s) => s.redo);
@@ -165,8 +167,13 @@ export function DeckEditorPage() {
   const announce = useDeckEditorStore((s) => s.announce);
   const clearCopyLimitNotice = useDeckEditorStore((s) => s.clearCopyLimitNotice);
 
-  const [query, setQuery] = useState('');
-  const [sortMainBy, setSortMainBy] = useState<DeckSortBy>('type');
+  const query = searchFilters.query;
+  const [sortSelection, setSortSelection] = useState<{
+    deckId: string | null;
+    value: DeckSortBy | '';
+  }>({ deckId: null, value: '' });
+  const sortMainBy = sortSelection.deckId === activeDeckId ? sortSelection.value : '';
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [searchMatchIds, setSearchMatchIds] = useState<number[] | null>(null);
   const [initialShare] = useState(() => {
@@ -314,6 +321,15 @@ export function DeckEditorPage() {
   }, [cards]);
 
   const selectedCard = selectedCardId === null ? null : (cardIndex.get(selectedCardId) ?? null);
+  const availableArchetypes = useMemo(() => {
+    const archetypes = new Set<string>();
+    for (const card of cards) {
+      for (const archetype of card.archetypes) {
+        archetypes.add(archetype);
+      }
+    }
+    return Array.from(archetypes).sort((a, b) => a.localeCompare(b));
+  }, [cards]);
 
   const handleAddCard = useCallback(
     (card: Card, targetZone?: DeckZone) => addCard(card, targetZone, undefined, cardIndex),
@@ -323,36 +339,15 @@ export function DeckEditorPage() {
   const filteredResults = useMemo(() => {
     const activeMatchIds = query.trim().length > 0 ? searchMatchIds : null;
     const filters = {
-      ...DEFAULT_FILTER_STATE,
-      query,
-      format: activeDeck?.format ?? 'tcg',
+      ...searchFilters,
+      format: activeDeck?.format ?? searchFilters.format,
     };
     const matchSet = activeMatchIds !== null ? new Set(activeMatchIds) : null;
     const filtered = filterCards(cards, filters, matchSet);
     const rankMap =
       activeMatchIds !== null ? new Map(activeMatchIds.map((id, idx) => [id, idx])) : undefined;
     return sortCards(filtered, query.trim().length > 0 ? 'relevance' : 'name', 'asc', rankMap);
-  }, [activeDeck?.format, cards, query, searchMatchIds]);
-
-  const deckCardCounts = useMemo(() => {
-    const result = new Map<number, number>();
-    if (activeDeck !== null) {
-      const countsByName = new Map<string, number>();
-      for (const cardId of [...activeDeck.main, ...activeDeck.extra, ...activeDeck.side]) {
-        const card = cardIndex.get(cardId);
-        if (card !== undefined) {
-          countsByName.set(card.name, (countsByName.get(card.name) ?? 0) + 1);
-        }
-      }
-      for (const card of cards) {
-        const count = countsByName.get(card.name);
-        if (count !== undefined) {
-          result.set(card.id, count);
-        }
-      }
-    }
-    return result;
-  }, [activeDeck, cardIndex, cards]);
+  }, [activeDeck?.format, cards, query, searchFilters, searchMatchIds]);
 
   const selectedCardCopies = useMemo(() => {
     if (activeDeck === null || selectedCard === null) {
@@ -560,24 +555,43 @@ export function DeckEditorPage() {
         onChange={(event) => {
           const value = event.target.value;
           if (value === 'type' || value === 'name' || value === 'level') {
-            setSortMainBy(value);
+            setSortSelection({ deckId: activeDeckId, value });
+            setSaveNotice(null);
+            void sortDeckZone('main', cardIndex, value).then(() => {
+              const saveFailed = useDeckEditorStore.getState().storageWarning !== null;
+              setSaveNotice(
+                saveFailed
+                  ? 'Sort applied, but the deck could not be saved.'
+                  : `Main Deck sorted by ${value}.`,
+              );
+            });
           }
         }}
         className="deck-toolbar-control px-2 text-xs"
       >
+        <option value="" disabled>
+          Sort by…
+        </option>
         <option value="type">Type</option>
         <option value="name">Name</option>
         <option value="level">Level</option>
       </select>
       <button
         type="button"
-        aria-label="Apply selected sort to Main Deck"
+        aria-label="Save active deck"
         onClick={() => {
-          void sortDeckZone('main', cardIndex, sortMainBy);
+          void saveActiveDeck().then((saved) => {
+            const warning = useDeckEditorStore.getState().storageWarning;
+            setSaveNotice(
+              saved
+                ? `Saved deck "${activeDeck?.name ?? ''}".`
+                : (warning ?? 'No active deck to save.'),
+            );
+          });
         }}
         className="deck-toolbar-control px-2.5 text-xs"
       >
-        Apply
+        Save
       </button>
     </div>
   );
@@ -658,10 +672,12 @@ export function DeckEditorPage() {
   const searchPanel = (
     <DeckSearchSidebar
       query={query}
-      onQueryChange={setQuery}
+      onQueryChange={(next) => {
+        updateSearchFilter('query', next);
+      }}
       searchInputRef={searchInputRef}
       results={filteredResults}
-      deckCardCounts={deckCardCounts}
+      availableArchetypes={availableArchetypes}
       selectedCardId={selectedCardId}
       format={activeDeck?.format ?? 'tcg'}
       isCatalogLoading={catalogStatus === 'loading'}
@@ -716,7 +732,7 @@ export function DeckEditorPage() {
         Create or load a deck above to launch the Sandbox board.
       </p>
     );
-  const visibleNotice = copyLimitNotice ?? dragNotice;
+  const visibleNotice = copyLimitNotice ?? dragNotice ?? saveNotice;
 
   return (
     <div
@@ -861,6 +877,7 @@ export function DeckEditorPage() {
             onClick={() => {
               clearCopyLimitNotice();
               setDragNotice(null);
+              setSaveNotice(null);
             }}
             className="shrink-0 rounded border border-white/20 px-2 py-1 text-xs font-medium hover:bg-white/10"
           >

@@ -208,7 +208,7 @@ export function ImportExportDialog({
                     onChange={(event) => {
                       void handleFileChange(event);
                     }}
-                    className="mt-1 block w-full text-xs"
+                    className="import-deck-file mt-1 block w-full text-xs"
                   />
                 </div>
                 <div>

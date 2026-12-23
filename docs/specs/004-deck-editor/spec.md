@@ -39,7 +39,7 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 - **FR-001:** Three zones with counts: Main (40–60), Extra (0–15), Side (0–15). Display repeated copies individually in the grid.
 - **FR-002:** Add, remove, move between zones; undo and redo (at least 50 steps). Support power-user shortcuts: right-click to add/remove a copy quickly, `/` to focus card search, and `Ctrl+Z` / `Ctrl+Y` (or `Cmd+Z` / `Cmd+Shift+Z`) for undo/redo.
 - **FR-003:** Automatic routing based on card type flags, overridable for Side. Block adding Tokens (`isToken: true`) to deck zones.
-- **FR-004:** Sorting of each zone (by type, name, level) and manual reorder is optional.
+- **FR-004:** Each zone can be sorted by type, name, or level; choosing a sort criterion applies it immediately. Saving the active deck reports the result without shifting the editor layout.
 - **FR-005:** Decks persisted in IndexedDB (Dexie) with explicit schema versioning/migrations, graceful handling of `QuotaExceededError` or restricted private-browsing storage, and fields `id`, `name`, `format`, `createdAt`, `updatedAt` and passcode lists. Unknown passcodes (removed or unavailable) are kept and flagged.
 - **FR-006:** Deck list with create, rename, duplicate, delete, plus full backup/restore of all local decks as a `.json` file.
 - **FR-007:** Editing is allowed while validation errors exist; errors are shown inline (see [spec 005](../005-deck-validation-and-banlists/spec.md)).
@@ -63,6 +63,10 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 ## UX notes
 
 - Repeated copies appear individually in the grid (EDOPro / Master Duel style). Pointer drag activates only after a small distance so clicks still work.
+- Explore cards use a four-column image grid with advanced filters; names, card types and deck copy counts remain in the Card Details panel.
+- Extra and Side retain their 15-column layouts, with compact card controls constrained to each card tile.
+- Main Deck sorting applies as soon as the criterion is selected. The Save action persists the active deck and reports success or storage failure in a fixed notice.
+- The `.ydk` file chooser uses the deck editor's dark theme styling.
 
 ## Open questions
 
@@ -70,7 +74,7 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 
 ## Implementation update: 2026-12-22
 
-The deck editor implementation was refined across the `interface` branch and the latest working-tree changes:
+The deck editor implementation has been refined with the following UI and interaction updates:
 
 - Added an in-editor card details panel, companion search/sidebar controls, and clearer validation presentation.
 - Improved application-shell navigation and deck-editor context for desktop and mobile layouts.
@@ -79,11 +83,16 @@ The deck editor implementation was refined across the `interface` branch and the
 - Enforced the active format copy limits (including Forbidden/Limited/Semi-Limited) and exposed accessible notices when cards cannot be added.
 - Enforced domain limits of 60 cards in Main and 15 cards in Extra or Side, including moves between zones.
 - Added accessible feedback and copy-limit notices for rejected additions and full-zone moves.
+- Refined card exploration with advanced filters and image-only four-column results, leaving card names, types and copy counts to Card Details.
+- Preserved 15-column Extra/Side grids while making per-card controls fit within narrow card tiles.
+- Applied Main Deck sort changes immediately on criterion selection and moved save feedback into the fixed notice used by other editor messages.
+- Styled the imported deck file chooser to match the editor theme.
 
 Repository changes documented here:
 
-| Change                                                                                                            | Commit or state                              |
-| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Deck editor UI, card details, validation and editor state improvements                                            | `846b943 feat(web): improve deck editor UI`  |
-| Unified zone layout and responsive zone grid refinements                                                          | `79992fb feat(web): refine deck zone layout` |
-| Working-tree updates after both commits: banlist/copy-limit enforcement, zone capacity checks and latest UI tests | Uncommitted working-tree changes             |
+| Change                                                                              | Commit or state                                          |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Deck editor UI, card details, validation and editor state improvements              | `846b943 feat(web): improve deck editor UI`              |
+| Unified zone layout and responsive zone grid refinements                            | `79992fb feat(web): refine deck zone layout`             |
+| Banlist/copy-limit enforcement, zone capacity checks and regression tests           | `743eef5 feat(repo): enhance deck editor and validation` |
+| Explorer, zone-control, immediate-sort, save-feedback and import-picker refinements | `feat(web): refine deck editor search and sorting`       |
