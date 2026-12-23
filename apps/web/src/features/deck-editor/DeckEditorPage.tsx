@@ -28,9 +28,10 @@ import {
   useState,
   type DragEvent,
 } from 'react';
-import { Link } from 'react-router';
 
+import { AppHeader } from '../../components/AppHeader.js';
 import { CardTileVisual } from '../../components/CardTile.js';
+import { useIsDesktop } from '../../components/useIsDesktop.js';
 import { formatCodecError } from '../../lib/messages.js';
 import {
   createSearchClient,
@@ -66,31 +67,6 @@ function isEditableElement(target: EventTarget | null): boolean {
   }
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
-
-function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return true;
-    }
-    return window.matchMedia('(min-width: 1024px)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const mql = window.matchMedia('(min-width: 1024px)');
-    const onChange = (event: MediaQueryListEvent) => {
-      setIsDesktop(event.matches);
-    };
-    mql.addEventListener('change', onChange);
-    return () => {
-      mql.removeEventListener('change', onChange);
-    };
-  }, []);
-
-  return isDesktop;
 }
 
 function DeckDragOverlay({
@@ -754,67 +730,37 @@ export function DeckEditorPage() {
           setMobileMenuOpen(false);
         }}
       >
-        <header className="deck-editor-header">
-          <h1 className="sr-only">Deck Editor</h1>
-          <Link to="/" className="deck-editor-brand">
-            YGO Gaia
-          </Link>
-          <nav aria-label="Deck editor navigation" className="deck-header-nav">
-            <Link to="/deck" aria-current="page">
-              Deck Builder
-            </Link>
-            <Link to="/cards">Card Explorer</Link>
-            <Link to="/audit">Analytics</Link>
-          </nav>
-          <details
-            className="deck-header-menu"
-            open={isDesktop || mobileMenuOpen}
-            onToggle={(event) => {
-              if (!isDesktop) {
-                setMobileMenuOpen(event.currentTarget.open);
-              }
-            }}
-          >
-            <summary className="deck-header-menu-toggle">Menu</summary>
-            <div className="deck-header-menu-content">
+        <AppHeader
+          isDesktop={isDesktop}
+          mobileMenuOpen={mobileMenuOpen}
+          onMobileMenuOpenChange={setMobileMenuOpen}
+          title="Deck Editor"
+          status={
+            <p role="status" aria-live="polite" className="sr-only">
+              {visibleNotice === announcement ? '' : announcement}
+            </p>
+          }
+        >
+          <>
+            {deckManagerBar}
+            <Tabs.List className="deck-editor-tabs">
+              <Tabs.Trigger value="deck" className="deck-editor-tab">
+                Deck
+              </Tabs.Trigger>
               {!isDesktop ? (
-                <nav aria-label="Deck editor navigation" className="deck-header-mobile-nav">
-                  <Link to="/deck">Deck Builder</Link>
-                  <Link to="/cards">Card Explorer</Link>
-                  <Link to="/audit">Analytics</Link>
-                </nav>
+                <Tabs.Trigger value="search" className="deck-editor-tab">
+                  Card Search
+                </Tabs.Trigger>
               ) : null}
-              {deckManagerBar}
-              <Tabs.List className="deck-editor-tabs">
-                <Tabs.Trigger value="deck" className="deck-editor-tab">
-                  Deck
-                </Tabs.Trigger>
-                {!isDesktop ? (
-                  <Tabs.Trigger value="search" className="deck-editor-tab">
-                    Card Search
-                  </Tabs.Trigger>
-                ) : null}
-                <Tabs.Trigger value="test-hand" className="deck-editor-tab">
-                  Test Hand
-                </Tabs.Trigger>
-                <Tabs.Trigger value="sandbox" className="deck-editor-tab">
-                  Sandbox
-                </Tabs.Trigger>
-              </Tabs.List>
-              {activeDeck !== null ? (
-                <Link
-                  to={`/duel?deckId=${encodeURIComponent(activeDeck.id)}`}
-                  className="deck-toolbar-control deck-solo-duel-link"
-                >
-                  Solo Duel (Engine)
-                </Link>
-              ) : null}
-            </div>
-          </details>
-          <p role="status" aria-live="polite" className="sr-only">
-            {visibleNotice === announcement ? '' : announcement}
-          </p>
-        </header>
+              <Tabs.Trigger value="test-hand" className="deck-editor-tab">
+                Test Hand
+              </Tabs.Trigger>
+              <Tabs.Trigger value="sandbox" className="deck-editor-tab">
+                Sandbox
+              </Tabs.Trigger>
+            </Tabs.List>
+          </>
+        </AppHeader>
 
         {storageWarning !== null ? (
           <div

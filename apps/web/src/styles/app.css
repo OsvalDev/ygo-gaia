@@ -60,22 +60,8 @@ body {
     sans-serif;
 }
 
-.deck-editor-shell {
-  --surface: #11131d;
-  --surface-elevated: #191c2a;
-  --text-primary: #eef0f8;
-  --text-muted: #a5abc4;
-  --border: #363c55;
-  --accent: #97a6ff;
-  --accent-text: #11131d;
-
-  min-height: 100vh;
-  background: var(--surface);
-  color: var(--text-primary);
-  color-scheme: dark;
-  font-family: Figtree, 'Segoe UI', sans-serif;
-}
-
+.app-shell,
+.deck-editor-shell,
 .deck-editor-dialog {
   --surface: #11131d;
   --surface-elevated: #191c2a;
@@ -84,7 +70,27 @@ body {
   --border: #363c55;
   --accent: #97a6ff;
   --accent-text: #11131d;
+}
 
+.app-shell,
+.deck-editor-shell {
+  min-height: 100vh;
+  background: var(--surface);
+  color: var(--text-primary);
+  color-scheme: dark;
+  font-family: Figtree, 'Segoe UI', sans-serif;
+}
+
+.app-shell {
+  --color-cyan-100: #eef0f8;
+  --color-cyan-200: #cbd2ff;
+  --color-cyan-300: #aebaff;
+  --color-cyan-400: #a1afff;
+  --color-cyan-500: #97a6ff;
+  --color-cyan-950: #11131d;
+}
+
+.deck-editor-dialog {
   background: var(--surface-elevated);
   color: var(--text-primary);
   color-scheme: dark;
@@ -224,6 +230,11 @@ body {
   padding: 0.5rem 1rem;
 }
 
+.deck-editor-tabs-root > .deck-editor-header {
+  margin-inline: -0.75rem;
+  width: calc(100% + 1.5rem);
+}
+
 .deck-editor-brand {
   flex: none;
   font-size: 1.125rem;
@@ -250,7 +261,8 @@ body {
 
 .deck-header-nav a:hover,
 .deck-header-nav a[aria-current='page'],
-.deck-header-mobile-nav a:hover {
+.deck-header-mobile-nav a:hover,
+.deck-header-mobile-nav a[aria-current='page'] {
   background: var(--surface);
   color: var(--text-primary);
 }
@@ -299,17 +311,6 @@ body {
 .deck-editor-tab[data-state='active'] {
   background: var(--accent);
   color: var(--accent-text);
-}
-
-.deck-solo-duel-link {
-  display: inline-flex;
-  min-height: 32px;
-  flex: none;
-  align-items: center;
-  padding: 0 0.625rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .deck-editor-tab-content[data-state='active'] {
@@ -429,6 +430,11 @@ body {
     justify-content: flex-start;
     gap: 0.75rem;
     padding: 0 1rem;
+  }
+
+  .deck-editor-tabs-root > .deck-editor-header {
+    margin-inline: -1rem;
+    width: calc(100% + 2rem);
   }
 
   .deck-header-menu {
@@ -576,10 +582,6 @@ body {
     min-height: 36px;
     flex: 1;
     padding: 0 0.5rem;
-  }
-
-  .deck-solo-duel-link {
-    justify-content: center;
   }
 }
 

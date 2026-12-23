@@ -67,6 +67,8 @@ This is the core feature of the product. See the [vision](../../product/vision.m
 - Extra and Side retain their 15-column layouts, with compact card controls constrained to each card tile.
 - Main Deck sorting applies as soon as the criterion is selected. The Save action persists the active deck and reports success or storage failure in a fixed notice.
 - The `.ydk` file chooser uses the deck editor's dark theme styling.
+- All application routes use the same responsive header, with the YGO Gaia brand linking to the home page and shared navigation links aligned beside it. Deck management and editor tabs remain exclusive right-side content on `/deck`; do not add a duplicate Home link or a separate Solo Duel action there.
+- The `/deck` header spans the same full width as headers on other routes, despite the editor workspace's inset layout. A trailing slash on `/deck/` must not render a second application header.
 
 ## Open questions
 
@@ -87,6 +89,7 @@ The deck editor implementation has been refined with the following UI and intera
 - Preserved 15-column Extra/Side grids while making per-card controls fit within narrow card tiles.
 - Applied Main Deck sort changes immediately on criterion selection and moved save feedback into the fixed notice used by other editor messages.
 - Styled the imported deck file chooser to match the editor theme.
+- Reused one responsive application header across routes, aligned its links consistently, kept editor controls in its deck-only right-side area, and removed duplicate Home and Solo Duel navigation actions.
 
 Repository changes documented here:
 
